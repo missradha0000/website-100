@@ -1,0 +1,6 @@
+{
+  "name": "Tveezal Sutra",
+  "description": "Privacy-first, 100% browser-based PDF toolkit. Edit text, merge, split, rotate, compress, sign, and convert PDFs locally on your device.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
