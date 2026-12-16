@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowDown,
-  ArrowLeft,
-  ArrowRight,
   ArrowUp,
   ArrowUpDown,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
   FileStack,
   FileText,
@@ -20,15 +21,16 @@ import {
   Trash2,
   Upload,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import {
   downloadBytes,
   formatFileSize,
-  generateSamplePdf,
   inspectPdfFile,
   mergePdfDocumentsAdvanced,
   parseOrderedPageRange,
   renderPdfThumbnails,
+  renderSinglePdfPage,
   type MergePageStep,
 } from '../lib/pdfEngine';
 
@@ -89,10 +91,18 @@ export function MergePdfWorkspace() {
   // Page Mode state & lazy thumbnail cache keyed by `${fileId}:${pageIndex}`
   const [pageItems, setPageItems] = useState<PageModeItem[]>([]);
   const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
+  const [highResMap, setHighResMap] = useState<Record<string, string>>({});
+  const highResRequestedRef = useRef<Set<string>>(new Set());
   const [loadingThumbs, setLoadingThumbs] = useState(false);
   const loadedThumbFilesRef = useRef<Set<string>>(new Set());
   const [draggedPageUid, setDraggedPageUid] = useState<string | null>(null);
   const [dragOverPageUid, setDragOverPageUid] = useState<string | null>(null);
+  const didJustDragPageRef = useRef(false);
+  const [activeTapCardUid, setActiveTapCardUid] = useState<string | null>(null);
+
+  // Large Page Viewer Modal state
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [loadingHighRes, setLoadingHighRes] = useState(false);
 
   // Merge options
   const [sequentialPageLabels, setSequentialPageLabels] = useState(true);
@@ -101,7 +111,6 @@ export function MergePdfWorkspace() {
 
   // Processing & status state
   const [readingFiles, setReadingFiles] = useState(false);
-  const [loadingSample, setLoadingSample] = useState(false);
   const [merging, setMerging] = useState(false);
   const [errorMessages, setErrorMessages] = useState<string[]>([]);
   const [mergedOutput, setMergedOutput] = useState<MergedOutput | null>(null);
@@ -146,7 +155,7 @@ export function MergePdfWorkspace() {
     setPageItems((prev) => [...prev, ...newPages]);
   };
 
-  // Lazily render thumbnails only when the user opens Page Mode
+  // Lazily render thumbnails line-by-line (11 pages per row) when Page Mode is active
   useEffect(() => {
     if (mode !== 'page' || pdfFiles.length === 0) return;
 
@@ -164,14 +173,19 @@ export function MergePdfWorkspace() {
           if (cancelled) break;
           loadedThumbFilesRef.current.add(item.id);
           try {
-            const rendered = await renderPdfThumbnails(item.file, 0.36);
-            if (cancelled) break;
-            setThumbMap((prev) => {
-              const next = { ...prev };
-              for (const r of rendered) {
-                next[`${item.id}:${r.pageIndex}`] = r.dataUrl;
-              }
-              return next;
+            await renderPdfThumbnails(item.file, 0.36, {
+              batchSize: 11,
+              shouldCancel: () => cancelled,
+              onBatchRendered: (batch) => {
+                if (cancelled) return;
+                setThumbMap((prev) => {
+                  const next = { ...prev };
+                  for (const r of batch) {
+                    next[`${item.id}:${r.pageIndex}`] = r.dataUrl;
+                  }
+                  return next;
+                });
+              },
             });
           } catch {
             // Allow graceful fallback tile without breaking Page Mode
@@ -188,6 +202,80 @@ export function MergePdfWorkspace() {
       cancelled = true;
     };
   }, [mode, pdfFiles]);
+
+  // Active page displayed inside Large Page Viewer Modal
+  const activeViewerPage =
+    viewerIndex !== null && viewerIndex >= 0 && viewerIndex < pageItems.length
+      ? pageItems[viewerIndex]
+      : null;
+
+  // Render high-res preview for the currently opened modal page
+  useEffect(() => {
+    if (!activeViewerPage) {
+      setLoadingHighRes(false);
+      return;
+    }
+
+    const key = `${activeViewerPage.fileId}:${activeViewerPage.pageIndex}`;
+    if (highResMap[key] || highResRequestedRef.current.has(key)) {
+      setLoadingHighRes(false);
+      return;
+    }
+
+    const sourceEntry = pdfFiles.find((f) => f.id === activeViewerPage.fileId);
+    if (!sourceEntry) return;
+
+    let cancelled = false;
+    highResRequestedRef.current.add(key);
+    setLoadingHighRes(true);
+
+    renderSinglePdfPage(sourceEntry.file, activeViewerPage.pageIndex, 1.65)
+      .then((dataUrl) => {
+        if (!cancelled) {
+          setHighResMap((prev) => ({ ...prev, [key]: dataUrl }));
+        }
+      })
+      .catch(() => {
+        highResRequestedRef.current.delete(key);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingHighRes(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeViewerPage, highResMap, pdfFiles]);
+
+  // Keyboard navigation & body scroll lock when Large Page Viewer Modal is open
+  useEffect(() => {
+    if (viewerIndex === null) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setViewerIndex(null);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setViewerIndex((curr) => (curr !== null && curr > 0 ? curr - 1 : curr));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setViewerIndex((curr) =>
+          curr !== null && curr < pageItems.length - 1 ? curr + 1 : curr
+        );
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [viewerIndex, pageItems.length]);
 
   const handleIncomingFiles = async (incoming: File[]) => {
     if (incoming.length === 0) return;
@@ -231,26 +319,14 @@ export function MergePdfWorkspace() {
     setReadingFiles(false);
   };
 
-  const handleLoadSamples = async () => {
-    setLoadingSample(true);
-    setErrorMessages([]);
-    try {
-      const [s1, s2] = await Promise.all([
-        generateSamplePdf('primary'),
-        generateSamplePdf('secondary'),
-      ]);
-      await handleIncomingFiles([s1, s2]);
-    } catch {
-      setErrorMessages(['Could not generate sample PDF documents.']);
-    } finally {
-      setLoadingSample(false);
-    }
-  };
-
   const handleClearAll = () => {
     setPdfFiles([]);
     setPageItems([]);
     setThumbMap({});
+    setHighResMap({});
+    highResRequestedRef.current.clear();
+    setViewerIndex(null);
+    setActiveTapCardUid(null);
     loadedThumbFilesRef.current.clear();
     setSortOption('manual');
     setErrorMessages([]);
@@ -260,6 +336,7 @@ export function MergePdfWorkspace() {
   const handleRemoveFile = (fileId: string) => {
     setPdfFiles((prev) => prev.filter((item) => item.id !== fileId));
     setPageItems((prev) => prev.filter((pg) => pg.fileId !== fileId));
+    setViewerIndex(null);
     loadedThumbFilesRef.current.delete(fileId);
     clearMergedOutput();
   };
@@ -351,17 +428,6 @@ export function MergePdfWorkspace() {
   };
 
   // --- Page Mode Handlers ---
-  const handleMovePage = (index: number, direction: -1 | 1) => {
-    const target = index + direction;
-    if (target < 0 || target >= pageItems.length) return;
-    setPageItems((prev) => {
-      const copy = [...prev];
-      [copy[index], copy[target]] = [copy[target], copy[index]];
-      return copy;
-    });
-    clearMergedOutput();
-  };
-
   const handleRotatePage = (uid: string) => {
     setPageItems((prev) =>
       prev.map((pg) =>
@@ -373,10 +439,27 @@ export function MergePdfWorkspace() {
     clearMergedOutput();
   };
 
-  const handleRemovePage = (uid: string) => {
-    setPageItems((prev) => prev.filter((pg) => pg.uid !== uid));
-    clearMergedOutput();
-  };
+  const handleRemovePage = useCallback(
+    (uid: string) => {
+      const removedIdx = pageItems.findIndex((pg) => pg.uid === uid);
+      const nextLength =
+        removedIdx === -1 ? pageItems.length : pageItems.length - 1;
+
+      setPageItems((prev) => prev.filter((pg) => pg.uid !== uid));
+
+      setViewerIndex((curr) => {
+        if (curr === null) return null;
+        if (nextLength <= 0) return null;
+        if (removedIdx === -1) return Math.min(curr, nextLength - 1);
+        if (removedIdx < curr) return curr - 1;
+        if (removedIdx === curr) return Math.min(curr, nextLength - 1);
+        return curr;
+      });
+
+      clearMergedOutput();
+    },
+    [pageItems]
+  );
 
   const handleDropReorderPage = (targetUid: string) => {
     if (!draggedPageUid || draggedPageUid === targetUid) {
@@ -552,9 +635,7 @@ export function MergePdfWorkspace() {
             void handleIncomingFiles(Array.from(e.dataTransfer.files));
           }
         }}
-        className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 text-center transition-colors focus-visible:border-[#6366F1] focus-visible:outline-none ${
-          pdfFiles.length === 0 ? 'min-h-[210px] py-10' : 'py-6'
-        } ${
+        className={`group flex min-h-[340px] w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1] sm:min-h-[390px] ${
           isDraggingUpload
             ? 'border-[#6366F1] bg-[#6366F1]/12'
             : 'border-[#4D4D4D] bg-[#222222] hover:border-[#A5B4FC] hover:bg-[#262626]'
@@ -562,12 +643,12 @@ export function MergePdfWorkspace() {
       >
         {readingFiles ? (
           <Loader2
-            className="mb-3 h-7 w-7 animate-spin text-[#A5B4FC]"
+            className="mb-4 h-7 w-7 animate-spin text-[#A5B4FC]"
             aria-hidden="true"
           />
         ) : (
           <Upload
-            className="mb-3 h-7 w-7 text-[#A3A3A3] transition-colors group-hover:text-[#A5B4FC]"
+            className="mb-4 h-7 w-7 text-[#A3A3A3] transition-colors group-hover:text-[#A5B4FC]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -577,109 +658,13 @@ export function MergePdfWorkspace() {
           <span className="font-semibold text-white">
             {pdfFiles.length === 0
               ? 'Click to select PDF files'
-              : 'Drop more PDF files here'}
+              : 'Click to add more PDF files'}
           </span>{' '}
-          or drag and drop anytime
+          or drag and drop
         </p>
-        <p className="mt-1.5 text-xs text-[#888888]">
-          Multiple PDF files supported · 100% browser-side processing with zero server uploads
+        <p className="mt-2.5 text-xs text-[#888888]">
+          Multiple PDF files
         </p>
-
-        {pdfFiles.length === 0 && (
-          <button
-            type="button"
-            disabled={loadingSample || readingFiles}
-            onClick={(e) => {
-              e.stopPropagation();
-              void handleLoadSamples();
-            }}
-            className="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3.5 py-2 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#6366F1] hover:text-white disabled:opacity-50"
-          >
-            {loadingSample ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <FileText className="h-3.5 w-3.5 text-[#A5B4FC]" aria-hidden="true" />
-            )}
-            <span>{loadingSample ? 'Loading samples…' : 'Try with Sample PDFs'}</span>
-          </button>
-        )}
-      </div>
-
-      {/* ACTION BAR DIRECTLY BELOW DROP-ZONE */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={readingFiles}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3.5 text-xs font-semibold text-white transition-colors hover:border-[#6366F1] hover:bg-[#2C2C32] disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5 text-[#A5B4FC]" aria-hidden="true" />
-            <span>Add More Files</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleClearAll}
-            disabled={pdfFiles.length === 0 || merging}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3.5 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Clear All</span>
-          </button>
-
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="merge-pdf-sort" className="sr-only">
-              Sort uploaded PDFs
-            </label>
-            <select
-              id="merge-pdf-sort"
-              value={sortOption}
-              disabled={pdfFiles.length < 2 || mode !== 'file'}
-              onChange={(e) => applySortOrder(e.target.value as SortOption)}
-              className="h-10 cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] focus:border-[#6366F1] focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <option value="manual">Sort: Custom Order</option>
-              <option value="name-asc">Sort: Name (A–Z)</option>
-              <option value="name-desc">Sort: Name (Z–A)</option>
-              <option value="size-asc">Sort: Size (Smallest)</option>
-              <option value="size-desc">Sort: Size (Largest)</option>
-              <option value="pages-desc">Sort: Pages (Most)</option>
-              <option value="pages-asc">Sort: Pages (Fewest)</option>
-            </select>
-
-            <button
-              type="button"
-              title="Reverse current order"
-              aria-label="Reverse current order"
-              disabled={
-                (mode === 'file' ? pdfFiles.length < 2 : pageItems.length < 2) ||
-                merging
-              }
-              onClick={handleReverseOrder}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Reverse</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Unboxed quiet summary metadata (zero pills) */}
-        <div className="flex items-center gap-2 text-xs text-[#A3A3A3]">
-          <span className="font-mono tabular-nums text-white">{pdfFiles.length}</span>
-          <span>{pdfFiles.length === 1 ? 'file' : 'files'}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums text-white">
-            {activeSelectedPageCount}
-          </span>
-          <span>
-            {activeSelectedPageCount === 1 ? 'page' : 'pages'} selected
-            {totalRawPages > 0 && activeSelectedPageCount !== totalRawPages
-              ? ` of ${totalRawPages}`
-              : ''}
-          </span>
-        </div>
       </div>
 
       {/* CLEAR ERROR ALERTS (CORRUPTED / PASSWORD-PROTECTED / INVALID FILES) */}
@@ -710,8 +695,88 @@ export function MergePdfWorkspace() {
         </div>
       )}
 
-      {/* 2. MODE SWITCHER & HOW IT WORKS HELPER */}
-      <div className="space-y-4 border-t border-[#3D3D3D] pt-5">
+      {/* POST-UPLOAD SECTIONS (HIDDEN UNTIL AT LEAST ONE PDF IS ADDED) */}
+      {pdfFiles.length > 0 && (
+        <>
+          {/* ACTION BAR DIRECTLY BELOW DROP-ZONE */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={readingFiles}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3.5 text-xs font-semibold text-white transition-colors hover:border-[#6366F1] hover:bg-[#2C2C32] disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5 text-[#A5B4FC]" aria-hidden="true" />
+                <span>Add More Files</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClearAll}
+                disabled={merging}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3.5 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Clear All</span>
+              </button>
+
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="merge-pdf-sort" className="sr-only">
+                  Sort uploaded PDFs
+                </label>
+                <select
+                  id="merge-pdf-sort"
+                  value={sortOption}
+                  disabled={pdfFiles.length < 2 || mode !== 'file'}
+                  onChange={(e) => applySortOrder(e.target.value as SortOption)}
+                  className="h-10 cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] focus:border-[#6366F1] focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <option value="manual">Sort: Custom Order</option>
+                  <option value="name-asc">Sort: Name (A–Z)</option>
+                  <option value="name-desc">Sort: Name (Z–A)</option>
+                  <option value="size-asc">Sort: Size (Smallest)</option>
+                  <option value="size-desc">Sort: Size (Largest)</option>
+                  <option value="pages-desc">Sort: Pages (Most)</option>
+                  <option value="pages-asc">Sort: Pages (Fewest)</option>
+                </select>
+
+                <button
+                  type="button"
+                  title="Reverse current order"
+                  aria-label="Reverse current order"
+                  disabled={
+                    (mode === 'file' ? pdfFiles.length < 2 : pageItems.length < 2) ||
+                    merging
+                  }
+                  onClick={handleReverseOrder}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Reverse</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Unboxed quiet summary metadata (zero pills) */}
+            <div className="flex items-center gap-2 text-xs text-[#A3A3A3]">
+              <span className="font-mono tabular-nums text-white">{pdfFiles.length}</span>
+              <span>{pdfFiles.length === 1 ? 'file' : 'files'}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums text-white">
+                {activeSelectedPageCount}
+              </span>
+              <span>
+                {activeSelectedPageCount === 1 ? 'page' : 'pages'} selected
+                {totalRawPages > 0 && activeSelectedPageCount !== totalRawPages
+                  ? ` of ${totalRawPages}`
+                  : ''}
+              </span>
+            </div>
+          </div>
+
+          {/* 2. MODE SWITCHER & HOW IT WORKS HELPER */}
+          <div className="space-y-4 border-t border-[#3D3D3D] pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
@@ -784,24 +849,15 @@ export function MergePdfWorkspace() {
           ) : (
             <p>
               <span className="font-semibold text-white">How Page Mode works:</span>{' '}
-              Drag individual page thumbnails (or use the left/right buttons) to interleave and
-              reorder pages across all uploaded PDFs, rotate pages 90°, or remove pages you do
-              not need before merging.
+              Drag page thumbnails to reorder or interleave pages across all uploaded PDFs.
+              Each card keeps its original source page number and file name visible. Hover (or
+              tap on mobile) any card to open the large page viewer or delete the page.
             </p>
           )}
         </div>
 
         {/* FILE LIST (FILE MODE) OR PAGE THUMBNAIL GRID (PAGE MODE) */}
-        {pdfFiles.length === 0 ? (
-          <div className="rounded-xl border border-[#3D3D3D] bg-[#222222]/60 px-6 py-10 text-center">
-            <p className="text-sm font-medium text-[#D4D4D4]">
-              No PDF files added yet
-            </p>
-            <p className="mt-1 text-xs text-[#888888]">
-              Upload two or more PDFs above to reorder them, pick optional page ranges, and merge into a single document.
-            </p>
-          </div>
-        ) : mode === 'file' ? (
+        {mode === 'file' ? (
           <div className="space-y-3">
             {pdfFiles.map((item, idx) => {
               const analysis = fileRangeAnalysis.map.get(item.id);
@@ -983,18 +1039,23 @@ export function MergePdfWorkspace() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-[repeat(11,minmax(0,1fr))]">
                 {pageItems.map((pg, idx) => {
                   const thumbSrc = thumbMap[`${pg.fileId}:${pg.pageIndex}`];
                   const isDragged = draggedPageUid === pg.uid;
                   const isDragTarget =
                     dragOverPageUid === pg.uid && draggedPageUid !== pg.uid;
+                  const isTapSelected = activeTapCardUid === pg.uid;
 
                   return (
                     <div
                       key={pg.uid}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Open large preview for ${pg.fileName}, Page ${pg.pageIndex + 1}`}
                       draggable
                       onDragStart={(e) => {
+                        didJustDragPageRef.current = true;
                         setDraggedPageUid(pg.uid);
                         e.dataTransfer.effectAllowed = 'move';
                         e.dataTransfer.setData('text/plain', pg.uid);
@@ -1017,90 +1078,129 @@ export function MergePdfWorkspace() {
                       onDragEnd={() => {
                         setDraggedPageUid(null);
                         setDragOverPageUid(null);
+                        window.setTimeout(() => {
+                          didJustDragPageRef.current = false;
+                        }, 150);
                       }}
-                      className={`flex flex-col overflow-hidden rounded-xl border transition-colors ${
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (didJustDragPageRef.current) return;
+                        setActiveTapCardUid(pg.uid);
+                        setViewerIndex(idx);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setViewerIndex(idx);
+                        }
+                      }}
+                      className={`group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-lg border text-left transition-colors focus-visible:border-[#6366F1] focus-visible:outline-none ${
                         isDragTarget
                           ? 'border-[#6366F1] bg-[#282834]'
-                          : 'border-[#3D3D3D] bg-[#222222]'
+                          : isTapSelected
+                            ? 'border-[#6366F1]/70 bg-[#222222]'
+                            : 'border-[#3D3D3D] bg-[#222222] hover:border-[#525252]'
                       } ${isDragged ? 'opacity-55' : 'opacity-100'}`}
                     >
-                      <div className="relative flex aspect-[3/4] cursor-grab items-center justify-center overflow-hidden bg-[#18181B] p-2.5 active:cursor-grabbing">
+                      {/* Thumbnail stage — click/tap opens in-page modal, drag reorders */}
+                      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-[#18181B] p-1.5">
                         {thumbSrc ? (
                           <img
                             src={thumbSrc}
                             alt={`${pg.fileName} page ${pg.pageIndex + 1}`}
+                            draggable={false}
                             style={{
                               transform: `rotate(${pg.rotationDelta}deg)`,
                             }}
-                            className="max-h-full max-w-full object-contain transition-transform duration-150"
+                            className="pointer-events-none max-h-full max-w-full select-none rounded-[2px] bg-white object-contain transition-transform duration-150"
                           />
                         ) : (
-                          <div className="flex flex-col items-center gap-1.5 text-[#777777]">
-                            <FileText className="h-6 w-6" aria-hidden="true" />
-                            <span className="font-mono text-[11px] tabular-nums">
-                              Page {pg.pageIndex + 1}
+                          <div className="pointer-events-none flex flex-col items-center gap-1 text-[#777777]">
+                            <FileText className="h-5 w-5" aria-hidden="true" />
+                            <span
+                              data-no-translate="true"
+                              className="font-mono text-[10px] tabular-nums"
+                            >
+                              p. {pg.pageIndex + 1}
                             </span>
                           </div>
                         )}
 
-                        <span className="absolute left-2 top-2 rounded bg-[#222222]/90 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-white">
-                          #{idx + 1}
-                        </span>
+                        {/* Hover (desktop) & Tap (mobile) top-corner Zoom & Delete buttons */}
+                        <button
+                          type="button"
+                          draggable={false}
+                          title="Open large page viewer"
+                          aria-label={`Zoom ${pg.fileName} page ${pg.pageIndex + 1}`}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onTouchStart={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setActiveTapCardUid(pg.uid);
+                            setViewerIndex(idx);
+                          }}
+                          className={`absolute left-1.5 top-1.5 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[#525252]/90 bg-[#18181B]/90 text-[#E5E5E5] transition-all hover:border-[#6366F1] hover:bg-[#6366F1] hover:text-white focus-visible:opacity-100 ${
+                            isTapSelected
+                              ? 'opacity-100'
+                              : 'opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
+                          }`}
+                        >
+                          <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          draggable={false}
+                          title="Delete page"
+                          aria-label={`Delete ${pg.fileName} page ${pg.pageIndex + 1}`}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onTouchStart={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleRemovePage(pg.uid);
+                          }}
+                          className={`absolute right-1.5 top-1.5 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[#525252]/90 bg-[#18181B]/90 text-[#E5E5E5] transition-all hover:border-red-500 hover:bg-red-600 hover:text-white focus-visible:opacity-100 ${
+                            isTapSelected
+                              ? 'opacity-100'
+                              : 'opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
+                          }`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                       </div>
 
-                      <div className="border-t border-[#3D3D3D] px-2.5 py-2">
+                      {/* Always-visible source PDF page number & source file name */}
+                      <div className="min-w-0 border-t border-[#3D3D3D] bg-[#222222] px-1.5 py-1.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            data-no-translate="true"
+                            className="truncate font-mono text-[10px] font-semibold tabular-nums text-white"
+                          >
+                            Page {pg.pageIndex + 1}
+                          </span>
+                          <span
+                            data-no-translate="true"
+                            className="shrink-0 font-mono text-[9px] tabular-nums text-[#888888]"
+                          >
+                            {pg.rotationDelta !== 0
+                              ? `${pg.rotationDelta}°`
+                              : `#${idx + 1}`}
+                          </span>
+                        </div>
                         <p
+                          data-no-translate="true"
                           title={pg.fileName}
-                          className="truncate text-[11px] font-medium text-[#D4D4D4]"
+                          className="mt-0.5 truncate text-[10px] text-[#A3A3A3]"
                         >
                           {pg.fileName}
                         </p>
-                        <p className="font-mono text-[10px] tabular-nums text-[#888888]">
-                          Source p. {pg.pageIndex + 1}
-                          {pg.rotationDelta !== 0 ? ` · ${pg.rotationDelta}°` : ''}
-                        </p>
-
-                        <div className="mt-2 flex items-center justify-between gap-1">
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label="Move page earlier"
-                              disabled={idx === 0}
-                              onClick={() => handleMovePage(idx, -1)}
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white disabled:opacity-30"
-                            >
-                              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="Move page later"
-                              disabled={idx === pageItems.length - 1}
-                              onClick={() => handleMovePage(idx, 1)}
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white disabled:opacity-30"
-                            >
-                              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                            </button>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label="Rotate page 90 degrees"
-                              onClick={() => handleRotatePage(pg.uid)}
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white"
-                            >
-                              <RotateCw className="h-3 w-3" aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="Remove page"
-                              onClick={() => handleRemovePage(pg.uid)}
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:text-red-400"
-                            >
-                              <Trash2 className="h-3 w-3" aria-hidden="true" />
-                            </button>
-                          </div>
-                        </div>
                       </div>
                     </div>
                   );
@@ -1241,7 +1341,214 @@ export function MergePdfWorkspace() {
             </button>
           </div>
         )}
-      </div>
+          </div>
+        </>
+      )}
+
+      {/* IN-PAGE LARGE PAGE VIEWER MODAL (PORTALED ABOVE ALL PAGE CHROME) */}
+      {activeViewerPage &&
+        viewerIndex !== null &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Page preview: ${activeViewerPage.fileName}, Page ${activeViewerPage.pageIndex + 1}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (e.target === e.currentTarget) {
+                setViewerIndex(null);
+              }
+            }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs sm:p-6"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#3D3D3D] bg-[#18181B] shadow-2xl"
+            >
+              {/* Modal Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3D3D3D] bg-[#222222] px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p
+                    data-no-translate="true"
+                    title={activeViewerPage.fileName}
+                    className="truncate text-sm font-semibold text-white"
+                  >
+                    {activeViewerPage.fileName}
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[#A3A3A3]">
+                    <span data-no-translate="true" className="text-[#D4D4D4]">
+                      Source Page {activeViewerPage.pageIndex + 1}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span data-no-translate="true">
+                      Position {viewerIndex + 1} of {pageItems.length}
+                    </span>
+                    {activeViewerPage.rotationDelta !== 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span data-no-translate="true" className="text-[#A5B4FC]">
+                          Rotated {activeViewerPage.rotationDelta}°
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleRotatePage(activeViewerPage.uid);
+                    }}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#6366F1] hover:text-white"
+                  >
+                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Rotate 90°</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleRemovePage(activeViewerPage.uid);
+                    }}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-red-500/70 hover:bg-red-500/15 hover:text-red-300"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Delete Page</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label="Close page preview"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setViewerIndex(null);
+                    }}
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Modal Body / Large Preview Canvas */}
+              <div className="relative flex min-h-[360px] flex-1 items-center justify-center overflow-auto bg-[#121215] p-4 sm:p-6">
+                <button
+                  type="button"
+                  aria-label="Previous page"
+                  disabled={viewerIndex <= 0}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setViewerIndex((curr) =>
+                      curr !== null && curr > 0 ? curr - 1 : curr
+                    );
+                  }}
+                  className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#222222]/90 text-white transition-colors hover:border-[#6366F1] hover:bg-[#2C2C34] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                </button>
+
+                {(() => {
+                  const pageKey = `${activeViewerPage.fileId}:${activeViewerPage.pageIndex}`;
+                  const previewSrc = highResMap[pageKey] || thumbMap[pageKey];
+                  return previewSrc ? (
+                    <img
+                      src={previewSrc}
+                      alt={`${activeViewerPage.fileName} page ${activeViewerPage.pageIndex + 1}`}
+                      draggable={false}
+                      style={{
+                        transform: `rotate(${activeViewerPage.rotationDelta}deg)`,
+                      }}
+                      className="max-h-[68vh] max-w-[calc(100%-5.5rem)] select-none rounded bg-white object-contain shadow-2xl transition-transform duration-150"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 text-[#A3A3A3]">
+                      <Loader2
+                        className="h-7 w-7 animate-spin text-[#A5B4FC]"
+                        aria-hidden="true"
+                      />
+                      <span className="text-xs">Rendering page preview…</span>
+                    </div>
+                  );
+                })()}
+
+                {loadingHighRes && (
+                  <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-md border border-[#3D3D3D] bg-[#222222]/90 px-2.5 py-1 text-[11px] text-[#A5B4FC]">
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    <span>Sharpening preview…</span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  aria-label="Next page"
+                  disabled={viewerIndex >= pageItems.length - 1}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setViewerIndex((curr) =>
+                      curr !== null && curr < pageItems.length - 1
+                        ? curr + 1
+                        : curr
+                    );
+                  }}
+                  className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#222222]/90 text-white transition-colors hover:border-[#6366F1] hover:bg-[#2C2C34] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-between gap-3 border-t border-[#3D3D3D] bg-[#222222] px-4 py-2.5 text-xs text-[#A3A3A3]">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={viewerIndex <= 0}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setViewerIndex((curr) =>
+                        curr !== null && curr > 0 ? curr - 1 : curr
+                      );
+                    }}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Previous</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={viewerIndex >= pageItems.length - 1}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setViewerIndex((curr) =>
+                        curr !== null && curr < pageItems.length - 1
+                          ? curr + 1
+                          : curr
+                      );
+                    }}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <span className="hidden text-[11px] text-[#888888] sm:inline">
+                  Use ← / → keys to navigate · Esc to close
+                </span>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

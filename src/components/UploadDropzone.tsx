@@ -1,13 +1,11 @@
 import { useRef, useState } from 'react';
-import { Upload, FilePlus2 } from 'lucide-react';
+import { Upload } from 'lucide-react';
 
 interface UploadDropzoneProps {
   accept: string;
   acceptLabel: string;
   multiple?: boolean;
   onFilesSelected: (files: File[]) => void;
-  onLoadSample?: () => void;
-  loadingSample?: boolean;
   compact?: boolean;
 }
 
@@ -16,8 +14,6 @@ export function UploadDropzone({
   acceptLabel,
   multiple = false,
   onFilesSelected,
-  onLoadSample,
-  loadingSample = false,
   compact = false,
 }: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -83,21 +79,6 @@ export function UploadDropzone({
 
         <p className="mt-2.5 text-xs text-[#888888]">{acceptLabel}</p>
       </div>
-
-      {onLoadSample && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#A3A3A3]">
-          <span>No file handy right now? Test immediately with a local sample PDF.</span>
-          <button
-            type="button"
-            disabled={loadingSample}
-            onClick={onLoadSample}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 py-1.5 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#A5B4FC] hover:text-white disabled:opacity-50"
-          >
-            <FilePlus2 className="h-3.5 w-3.5 text-[#A5B4FC]" />
-            <span>{loadingSample ? 'Creating sample PDF…' : 'Load Sample PDF'}</span>
-          </button>
-        </div>
-      )}
     </div>
   );
 }

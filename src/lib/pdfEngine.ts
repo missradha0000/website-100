@@ -70,213 +70,6 @@ export function downloadDataUrl(dataUrl: string, filename: string): void {
   document.body.removeChild(a);
 }
 
-export async function generateSamplePdf(variant: 'primary' | 'secondary' = 'primary'): Promise<File> {
-  const doc = await PDFDocument.create();
-  const helvetica = await doc.embedFont(StandardFonts.Helvetica);
-  const helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const helveticaOblique = await doc.embedFont(StandardFonts.HelveticaOblique);
-  const times = await doc.embedFont(StandardFonts.TimesRoman);
-  const timesBold = await doc.embedFont(StandardFonts.TimesRomanBold);
-  const courier = await doc.embedFont(StandardFonts.Courier);
-
-  if (variant === 'secondary') {
-    const p = doc.addPage([595.28, 841.89]);
-    p.drawRectangle({ x: 0, y: 760, width: 595.28, height: 82, color: rgb(0.11, 0.11, 0.14) });
-    p.drawText('APPENDIX A — PROJECT BUDGET SUMMARY', {
-      x: 48,
-      y: 794,
-      size: 16,
-      font: helveticaBold,
-      color: rgb(1, 1, 1),
-    });
-    p.drawText('Prepared locally with Tveezal Sutra', {
-      x: 48,
-      y: 720,
-      size: 11,
-      font: helveticaOblique,
-      color: rgb(0.32, 0.32, 0.38),
-    });
-    p.drawText('Line Item 01: Local Browser Architecture — $0 / month', {
-      x: 48,
-      y: 680,
-      size: 12,
-      font: helvetica,
-      color: rgb(0.12, 0.12, 0.15),
-    });
-    p.drawText('Line Item 02: Zero-Upload Privacy Compliance — Included', {
-      x: 48,
-      y: 656,
-      size: 12,
-      font: helvetica,
-      color: rgb(0.12, 0.12, 0.15),
-    });
-    p.drawText('REFERENCE ID: TS-2026-APPX-02', {
-      x: 48,
-      y: 616,
-      size: 11,
-      font: courier,
-      color: rgb(0.25, 0.25, 0.32),
-    });
-    const bytes = await doc.save();
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    return new File([copy], 'tveezal-appendix-sample.pdf', { type: 'application/pdf' });
-  }
-
-  // Page 1
-  const page1 = doc.addPage([595.28, 841.89]);
-  page1.drawRectangle({ x: 0, y: 745, width: 595.28, height: 97, color: rgb(0.12, 0.12, 0.16) });
-  page1.drawText('QUARTERLY OPERATIONS BRIEF', {
-    x: 50,
-    y: 795,
-    size: 20,
-    font: helveticaBold,
-    color: rgb(1, 1, 1),
-  });
-  page1.drawText('Tveezal Sutra Sample Document  •  December 2026', {
-    x: 50,
-    y: 769,
-    size: 11,
-    font: helvetica,
-    color: rgb(0.76, 0.77, 0.88),
-  });
-
-  page1.drawText('1. Executive Overview', {
-    x: 50,
-    y: 700,
-    size: 15,
-    font: helveticaBold,
-    color: rgb(0.12, 0.12, 0.16),
-  });
-  page1.drawText('Click any line of text on this page to edit it directly in place.', {
-    x: 50,
-    y: 672,
-    size: 12,
-    font: helvetica,
-    color: rgb(0.18, 0.18, 0.22),
-  });
-  page1.drawText('Your inline editor automatically inherits the detected font family and size.', {
-    x: 50,
-    y: 652,
-    size: 12,
-    font: helvetica,
-    color: rgb(0.18, 0.18, 0.22),
-  });
-
-  page1.drawText('2. Editorial Serif Statement', {
-    x: 50,
-    y: 604,
-    size: 14,
-    font: timesBold,
-    color: rgb(0.12, 0.12, 0.16),
-  });
-  page1.drawText(
-    'Privacy is not an optional add-on; every PDF edit executes inside your browser.',
-    {
-      x: 50,
-      y: 578,
-      size: 12,
-      font: times,
-      color: rgb(0.2, 0.2, 0.24),
-    }
-  );
-  page1.drawText('Client Name: Acme Precision Labs', {
-    x: 50,
-    y: 536,
-    size: 12,
-    font: helveticaBold,
-    color: rgb(0.15, 0.15, 0.2),
-  });
-  page1.drawText('Document Code: DOC-2026-0891', {
-    x: 50,
-    y: 512,
-    size: 11,
-    font: courier,
-    color: rgb(0.24, 0.24, 0.34),
-  });
-  page1.drawText('Status: Approved for Local Review', {
-    x: 50,
-    y: 486,
-    size: 11,
-    font: helveticaOblique,
-    color: rgb(0.25, 0.26, 0.42),
-  });
-
-  page1.drawLine({
-    start: { x: 50, y: 200 },
-    end: { x: 260, y: 200 },
-    thickness: 1,
-    color: rgb(0.55, 0.55, 0.6),
-  });
-  page1.drawText('Authorized Signature', {
-    x: 50,
-    y: 182,
-    size: 10,
-    font: helvetica,
-    color: rgb(0.4, 0.4, 0.46),
-  });
-
-  // Page 2
-  const page2 = doc.addPage([595.28, 841.89]);
-  page2.drawText('Page Two — Technical Specifications', {
-    x: 50,
-    y: 775,
-    size: 17,
-    font: helveticaBold,
-    color: rgb(0.12, 0.12, 0.16),
-  });
-  page2.drawText('Use Split, Rotate, Delete, or Organize Pages to test multi-page workflows.', {
-    x: 50,
-    y: 742,
-    size: 12,
-    font: helvetica,
-    color: rgb(0.2, 0.2, 0.24),
-  });
-  page2.drawText('Latency Target: < 50ms local execution', {
-    x: 50,
-    y: 706,
-    size: 11,
-    font: courier,
-    color: rgb(0.2, 0.2, 0.28),
-  });
-  page2.drawText('Network Uploads: 0 bytes transmitted', {
-    x: 50,
-    y: 684,
-    size: 11,
-    font: courier,
-    color: rgb(0.2, 0.2, 0.28),
-  });
-
-  // Page 3
-  const page3 = doc.addPage([595.28, 841.89]);
-  page3.drawText('Page Three — Sign-Off & Notes', {
-    x: 50,
-    y: 775,
-    size: 17,
-    font: helveticaBold,
-    color: rgb(0.12, 0.12, 0.16),
-  });
-  page3.drawText('Try adding watermarks, page numbers, headers, or exporting pages as PNG.', {
-    x: 50,
-    y: 742,
-    size: 12,
-    font: helvetica,
-    color: rgb(0.2, 0.2, 0.24),
-  });
-  page3.drawText('Prepared with Tveezal Sutra Browser PDF Toolkit.', {
-    x: 50,
-    y: 710,
-    size: 11,
-    font: times,
-    color: rgb(0.25, 0.25, 0.3),
-  });
-
-  const bytes = await doc.save();
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return new File([copy], 'tveezal-sample-document.pdf', { type: 'application/pdf' });
-}
-
 export async function getPdfPageCount(file: File): Promise<number> {
   const buf = await file.arrayBuffer();
   const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
@@ -328,33 +121,89 @@ export async function inspectPdfFile(file: File): Promise<InspectedPdfInfo> {
 
 export async function renderPdfThumbnails(
   file: File,
-  scale = 0.45
+  scale = 0.45,
+  options?: {
+    batchSize?: number;
+    onBatchRendered?: (
+      batch: { pageIndex: number; dataUrl: string; width: number; height: number }[]
+    ) => void;
+    shouldCancel?: () => boolean;
+  }
 ): Promise<{ pageIndex: number; dataUrl: string; width: number; height: number }[]> {
   const data = new Uint8Array(await file.arrayBuffer());
   const loadingTask = pdfjsLib.getDocument({ data });
-  const pdf = await loadingTask.promise;
   const results: { pageIndex: number; dataUrl: string; width: number; height: number }[] = [];
+  const batchSize = options?.batchSize ?? 11;
+  let pendingBatch: { pageIndex: number; dataUrl: string; width: number; height: number }[] = [];
 
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
+  try {
+    const pdf = await loadingTask.promise;
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      if (options?.shouldCancel?.()) break;
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+      }
+      const entry = {
+        pageIndex: i - 1,
+        dataUrl: canvas.toDataURL('image/png'),
+        width: viewport.width,
+        height: viewport.height,
+      };
+      results.push(entry);
+      pendingBatch.push(entry);
+
+      if (pendingBatch.length >= batchSize && options?.onBatchRendered) {
+        options.onBatchRendered(pendingBatch);
+        pendingBatch = [];
+        // Yield briefly to keep UI responsive between rows
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+      }
+    }
+
+    if (pendingBatch.length > 0 && options?.onBatchRendered && !options?.shouldCancel?.()) {
+      options.onBatchRendered(pendingBatch);
+    }
+  } finally {
+    await loadingTask.destroy();
+  }
+
+  return results;
+}
+
+export async function renderSinglePdfPage(
+  file: File,
+  pageIndex: number,
+  scale = 1.6
+): Promise<string> {
+  const data = new Uint8Array(await file.arrayBuffer());
+  const loadingTask = pdfjsLib.getDocument({ data });
+  try {
+    const pdf = await loadingTask.promise;
+    const clampedPageNum = Math.min(Math.max(1, pageIndex + 1), pdf.numPages);
+    const page = await pdf.getPage(clampedPageNum);
     const viewport = page.getViewport({ scale });
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvas, canvasContext: ctx, viewport }).promise;
     }
-    results.push({
-      pageIndex: i - 1,
-      dataUrl: canvas.toDataURL('image/png'),
-      width: viewport.width,
-      height: viewport.height,
-    });
+    return canvas.toDataURL('image/png');
+  } finally {
+    await loadingTask.destroy();
   }
-
-  await loadingTask.destroy();
-  return results;
 }
 
 function classifyFont(fontName: string, styleFamily?: string): {

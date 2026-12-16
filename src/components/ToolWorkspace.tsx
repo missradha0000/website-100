@@ -35,7 +35,6 @@ import {
   embedSignatureOnPdf,
   extractSpecificPages,
   formatFileSize,
-  generateSamplePdf,
   getPdfPageCount,
   imagesToPdf,
   mergePdfFiles,
@@ -110,7 +109,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
       : rawTool;
 
   const [files, setFiles] = useState<File[]>([]);
-  const [loadingSample, setLoadingSample] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -341,27 +339,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     }
   };
 
-  const handleLoadSample = async () => {
-    setLoadingSample(true);
-    setError(null);
-    try {
-      if (tool.id === 'merge-pdf') {
-        const [s1, s2] = await Promise.all([
-          generateSamplePdf('primary'),
-          generateSamplePdf('secondary'),
-        ]);
-        await handleFilesSelected([s1, s2]);
-      } else {
-        const sample = await generateSamplePdf('primary');
-        await handleFilesSelected([sample]);
-      }
-    } catch {
-      setError('Could not generate sample PDF.');
-    } finally {
-      setLoadingSample(false);
-    }
-  };
-
   const resetCurrentFile = () => {
     setFiles([]);
     setMergeQueue([]);
@@ -434,8 +411,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           accept={tool.accept ?? '.pdf,application/pdf'}
           acceptLabel={tool.acceptLabel ?? 'PDF file'}
           onFilesSelected={handleFilesSelected}
-          onLoadSample={handleLoadSample}
-          loadingSample={loadingSample}
         />
       );
     }
@@ -583,8 +558,6 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
         acceptLabel={tool.acceptLabel ?? 'PDF file'}
         multiple={tool.multiple}
         onFilesSelected={handleFilesSelected}
-        onLoadSample={tool.id === 'image-to-pdf' ? undefined : handleLoadSample}
-        loadingSample={loadingSample}
       />
     );
   }
