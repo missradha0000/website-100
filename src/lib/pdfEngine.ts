@@ -124,6 +124,8 @@ export async function renderPdfThumbnails(
   scale = 0.45,
   options?: {
     batchSize?: number;
+    targetWidthPx?: number;
+    pageIndices?: number[];
     onBatchRendered?: (
       batch: { pageIndex: number; dataUrl: string; width: number; height: number }[]
     ) => void;
@@ -133,27 +135,46 @@ export async function renderPdfThumbnails(
   const data = new Uint8Array(await file.arrayBuffer());
   const loadingTask = pdfjsLib.getDocument({ data });
   const results: { pageIndex: number; dataUrl: string; width: number; height: number }[] = [];
-  const batchSize = options?.batchSize ?? 11;
+  const batchSize = options?.batchSize ?? 3;
   let pendingBatch: { pageIndex: number; dataUrl: string; width: number; height: number }[] = [];
+
+  const yieldFrame = () =>
+    new Promise<void>((resolve) => {
+      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(() => resolve());
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
 
   try {
     const pdf = await loadingTask.promise;
+    const indicesToRender =
+      options?.pageIndices && options.pageIndices.length > 0
+        ? options.pageIndices.filter((idx) => idx >= 0 && idx < pdf.numPages)
+        : Array.from({ length: pdf.numPages }, (_, idx) => idx);
 
-    for (let i = 1; i <= pdf.numPages; i++) {
+    for (const pageIdx of indicesToRender) {
       if (options?.shouldCancel?.()) break;
-      const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale });
+      const page = await pdf.getPage(pageIdx + 1);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const effectiveScale = options?.targetWidthPx
+        ? Math.min(1.25, Math.max(0.55, options.targetWidthPx / Math.max(baseViewport.width, 1)))
+        : scale;
+      const viewport = page.getViewport({ scale: effectiveScale });
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.floor(viewport.width));
       canvas.height = Math.max(1, Math.floor(viewport.height));
       const ctx = canvas.getContext('2d');
       if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvas, canvasContext: ctx, viewport }).promise;
       }
       const entry = {
-        pageIndex: i - 1,
+        pageIndex: pageIdx,
         dataUrl: canvas.toDataURL('image/png'),
         width: viewport.width,
         height: viewport.height,
@@ -164,13 +185,13 @@ export async function renderPdfThumbnails(
       if (pendingBatch.length >= batchSize && options?.onBatchRendered) {
         options.onBatchRendered(pendingBatch);
         pendingBatch = [];
-        // Yield briefly to keep UI responsive between rows
-        await new Promise((resolve) => window.setTimeout(resolve, 0));
+        await yieldFrame();
       }
     }
 
     if (pendingBatch.length > 0 && options?.onBatchRendered && !options?.shouldCancel?.()) {
       options.onBatchRendered(pendingBatch);
+      await yieldFrame();
     }
   } finally {
     await loadingTask.destroy();
@@ -182,7 +203,8 @@ export async function renderPdfThumbnails(
 export async function renderSinglePdfPage(
   file: File,
   pageIndex: number,
-  scale = 1.6
+  scale = 1.85,
+  targetWidthPx = 1550
 ): Promise<string> {
   const data = new Uint8Array(await file.arrayBuffer());
   const loadingTask = pdfjsLib.getDocument({ data });
@@ -190,12 +212,19 @@ export async function renderSinglePdfPage(
     const pdf = await loadingTask.promise;
     const clampedPageNum = Math.min(Math.max(1, pageIndex + 1), pdf.numPages);
     const page = await pdf.getPage(clampedPageNum);
-    const viewport = page.getViewport({ scale });
+    const baseViewport = page.getViewport({ scale: 1 });
+    const adaptiveScale = Math.min(
+      2.5,
+      Math.max(scale, targetWidthPx / Math.max(baseViewport.width, 1))
+    );
+    const viewport = page.getViewport({ scale: adaptiveScale });
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvas, canvasContext: ctx, viewport }).promise;

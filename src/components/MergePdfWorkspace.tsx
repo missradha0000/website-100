@@ -94,7 +94,7 @@ export function MergePdfWorkspace() {
   const [highResMap, setHighResMap] = useState<Record<string, string>>({});
   const highResRequestedRef = useRef<Set<string>>(new Set());
   const [loadingThumbs, setLoadingThumbs] = useState(false);
-  const loadedThumbFilesRef = useRef<Set<string>>(new Set());
+  const renderedThumbKeysRef = useRef<Set<string>>(new Set());
   const [draggedPageUid, setDraggedPageUid] = useState<string | null>(null);
   const [dragOverPageUid, setDragOverPageUid] = useState<string | null>(null);
   const didJustDragPageRef = useRef(false);
@@ -155,33 +155,61 @@ export function MergePdfWorkspace() {
     setPageItems((prev) => [...prev, ...newPages]);
   };
 
-  // Lazily render thumbnails line-by-line (11 pages per row) when Page Mode is active
+  // Stream crisp thumbnails continuously top-to-bottom in small batches without blocking UI
   useEffect(() => {
-    if (mode !== 'page' || pdfFiles.length === 0) return;
+    if (mode !== 'page' || pageItems.length === 0 || pdfFiles.length === 0) {
+      setLoadingThumbs(false);
+      return;
+    }
 
-    const filesNeedingThumbs = pdfFiles.filter(
-      (item) => !loadedThumbFilesRef.current.has(item.id)
-    );
-    if (filesNeedingThumbs.length === 0) return;
+    const fileLookup = new Map(pdfFiles.map((item) => [item.id, item.file]));
+
+    // Build contiguous visual runs of unrendered pages in exact top-to-bottom grid order
+    const runs: { fileId: string; file: File; pageIndices: number[] }[] = [];
+    const queuedKeys = new Set<string>();
+
+    for (const pg of pageItems) {
+      const key = `${pg.fileId}:${pg.pageIndex}`;
+      if (renderedThumbKeysRef.current.has(key) || queuedKeys.has(key)) continue;
+      const srcFile = fileLookup.get(pg.fileId);
+      if (!srcFile) continue;
+      queuedKeys.add(key);
+
+      const lastRun = runs[runs.length - 1];
+      if (lastRun && lastRun.fileId === pg.fileId) {
+        lastRun.pageIndices.push(pg.pageIndex);
+      } else {
+        runs.push({ fileId: pg.fileId, file: srcFile, pageIndices: [pg.pageIndex] });
+      }
+    }
+
+    if (runs.length === 0) {
+      setLoadingThumbs(false);
+      return;
+    }
 
     let cancelled = false;
     setLoadingThumbs(true);
 
     (async () => {
       try {
-        for (const item of filesNeedingThumbs) {
+        for (const run of runs) {
           if (cancelled) break;
-          loadedThumbFilesRef.current.add(item.id);
           try {
-            await renderPdfThumbnails(item.file, 0.36, {
-              batchSize: 11,
+            await renderPdfThumbnails(run.file, 0.72, {
+              batchSize: 3,
+              targetWidthPx: 420,
+              pageIndices: run.pageIndices,
               shouldCancel: () => cancelled,
               onBatchRendered: (batch) => {
                 if (cancelled) return;
+                for (const r of batch) {
+                  renderedThumbKeysRef.current.add(`${run.fileId}:${r.pageIndex}`);
+                }
                 setThumbMap((prev) => {
                   const next = { ...prev };
                   for (const r of batch) {
-                    next[`${item.id}:${r.pageIndex}`] = r.dataUrl;
+                    next[`${run.fileId}:${r.pageIndex}`] = r.dataUrl;
                   }
                   return next;
                 });
@@ -201,7 +229,7 @@ export function MergePdfWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, [mode, pdfFiles]);
+  }, [mode, pageItems, pdfFiles]);
 
   // Active page displayed inside Large Page Viewer Modal
   const activeViewerPage =
@@ -209,7 +237,7 @@ export function MergePdfWorkspace() {
       ? pageItems[viewerIndex]
       : null;
 
-  // Render high-res preview for the currently opened modal page
+  // Render crisp high-res preview for the currently opened modal page
   useEffect(() => {
     if (!activeViewerPage) {
       setLoadingHighRes(false);
@@ -229,7 +257,7 @@ export function MergePdfWorkspace() {
     highResRequestedRef.current.add(key);
     setLoadingHighRes(true);
 
-    renderSinglePdfPage(sourceEntry.file, activeViewerPage.pageIndex, 1.65)
+    renderSinglePdfPage(sourceEntry.file, activeViewerPage.pageIndex, 1.9, 1600)
       .then((dataUrl) => {
         if (!cancelled) {
           setHighResMap((prev) => ({ ...prev, [key]: dataUrl }));
@@ -325,9 +353,9 @@ export function MergePdfWorkspace() {
     setThumbMap({});
     setHighResMap({});
     highResRequestedRef.current.clear();
+    renderedThumbKeysRef.current.clear();
     setViewerIndex(null);
     setActiveTapCardUid(null);
-    loadedThumbFilesRef.current.clear();
     setSortOption('manual');
     setErrorMessages([]);
     setMergedOutput(null);
@@ -337,7 +365,17 @@ export function MergePdfWorkspace() {
     setPdfFiles((prev) => prev.filter((item) => item.id !== fileId));
     setPageItems((prev) => prev.filter((pg) => pg.fileId !== fileId));
     setViewerIndex(null);
-    loadedThumbFilesRef.current.delete(fileId);
+    const prefix = `${fileId}:`;
+    for (const key of Array.from(renderedThumbKeysRef.current)) {
+      if (key.startsWith(prefix)) {
+        renderedThumbKeysRef.current.delete(key);
+      }
+    }
+    for (const key of Array.from(highResRequestedRef.current)) {
+      if (key.startsWith(prefix)) {
+        highResRequestedRef.current.delete(key);
+      }
+    }
     clearMergedOutput();
   };
 
@@ -1017,10 +1055,21 @@ export function MergePdfWorkspace() {
         ) : (
           /* PAGE MODE VISUAL GRID */
           <div className="space-y-3">
-            {loadingThumbs && (
+            {loadingThumbs && pageItems.length > 0 && (
               <div className="flex items-center gap-2 text-xs text-[#A5B4FC]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                <span>Rendering page thumbnails locally…</span>
+                <span>
+                  Loading page previews (
+                  <span data-no-translate="true" className="font-mono tabular-nums">
+                    {
+                      pageItems.filter(
+                        (pg) => Boolean(thumbMap[`${pg.fileId}:${pg.pageIndex}`])
+                      ).length
+                    }
+                    /{pageItems.length}
+                  </span>
+                  )…
+                </span>
               </div>
             )}
 
@@ -1105,21 +1154,25 @@ export function MergePdfWorkspace() {
                             : 'border-[#3D3D3D] bg-[#222222] hover:border-[#525252]'
                       } ${isDragged ? 'opacity-55' : 'opacity-100'}`}
                     >
-                      {/* Thumbnail stage — click/tap opens in-page modal, drag reorders */}
-                      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-[#18181B] p-1.5">
+                      {/* Thumbnail stage — crisp preview, streams in line-by-line */}
+                      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-[#18181B] p-1">
                         {thumbSrc ? (
                           <img
                             src={thumbSrc}
                             alt={`${pg.fileName} page ${pg.pageIndex + 1}`}
                             draggable={false}
+                            decoding="async"
                             style={{
                               transform: `rotate(${pg.rotationDelta}deg)`,
                             }}
-                            className="pointer-events-none max-h-full max-w-full select-none rounded-[2px] bg-white object-contain transition-transform duration-150"
+                            className="pointer-events-none max-h-full max-w-full select-none rounded-[2px] bg-white object-contain shadow-xs transition-transform duration-150"
                           />
                         ) : (
-                          <div className="pointer-events-none flex flex-col items-center gap-1 text-[#777777]">
-                            <FileText className="h-5 w-5" aria-hidden="true" />
+                          <div className="pointer-events-none flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-[2px] bg-[#232327] text-[#777777]">
+                            <FileText
+                              className={`h-5 w-5 ${loadingThumbs ? 'animate-pulse text-[#888888]' : ''}`}
+                              aria-hidden="true"
+                            />
                             <span
                               data-no-translate="true"
                               className="font-mono text-[10px] tabular-nums"
@@ -1345,7 +1398,7 @@ export function MergePdfWorkspace() {
         </>
       )}
 
-      {/* IN-PAGE LARGE PAGE VIEWER MODAL (PORTALED ABOVE ALL PAGE CHROME) */}
+      {/* CLEAN FRAMELESS LARGE PAGE VIEWER MODAL (PORTALED ABOVE ALL PAGE CHROME) */}
       {activeViewerPage &&
         viewerIndex !== null &&
         typeof document !== 'undefined' &&
@@ -1360,191 +1413,208 @@ export function MergePdfWorkspace() {
                 setViewerIndex(null);
               }
             }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs sm:p-6"
+            className="fixed inset-0 z-[9999] flex flex-col bg-[#0D0D10]/94 backdrop-blur-md"
           >
+            {/* Minimal Floating Top Bar */}
             <div
               onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#3D3D3D] bg-[#18181B] shadow-2xl"
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6"
             >
-              {/* Modal Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3D3D3D] bg-[#222222] px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p
-                    data-no-translate="true"
-                    title={activeViewerPage.fileName}
-                    className="truncate text-sm font-semibold text-white"
-                  >
-                    {activeViewerPage.fileName}
-                  </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[#A3A3A3]">
-                    <span data-no-translate="true" className="text-[#D4D4D4]">
-                      Source Page {activeViewerPage.pageIndex + 1}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span data-no-translate="true">
-                      Position {viewerIndex + 1} of {pageItems.length}
-                    </span>
-                    {activeViewerPage.rotationDelta !== 0 && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span data-no-translate="true" className="text-[#A5B4FC]">
-                          Rotated {activeViewerPage.rotationDelta}°
-                        </span>
-                      </>
-                    )}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleRotatePage(activeViewerPage.uid);
-                    }}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#6366F1] hover:text-white"
-                  >
-                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Rotate 90°</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleRemovePage(activeViewerPage.uid);
-                    }}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-red-500/70 hover:bg-red-500/15 hover:text-red-300"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Delete Page</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label="Close page preview"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setViewerIndex(null);
-                    }}
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
+              <div className="min-w-0 flex-1">
+                <p
+                  data-no-translate="true"
+                  title={activeViewerPage.fileName}
+                  className="truncate text-sm font-semibold text-white"
+                >
+                  {activeViewerPage.fileName}
+                </p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[#A3A3A3]">
+                  <span data-no-translate="true" className="text-[#E5E5E5]">
+                    Source Page {activeViewerPage.pageIndex + 1}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span data-no-translate="true">
+                    Position {viewerIndex + 1} of {pageItems.length}
+                  </span>
+                  {activeViewerPage.rotationDelta !== 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span data-no-translate="true" className="text-[#A5B4FC]">
+                        Rotated {activeViewerPage.rotationDelta}°
+                      </span>
+                    </>
+                  )}
+                </p>
               </div>
 
-              {/* Modal Body / Large Preview Canvas */}
-              <div className="relative flex min-h-[360px] flex-1 items-center justify-center overflow-auto bg-[#121215] p-4 sm:p-6">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  aria-label="Previous page"
-                  disabled={viewerIndex <= 0}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setViewerIndex((curr) =>
-                      curr !== null && curr > 0 ? curr - 1 : curr
-                    );
+                    handleRotatePage(activeViewerPage.uid);
                   }}
-                  className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#222222]/90 text-white transition-colors hover:border-[#6366F1] hover:bg-[#2C2C34] disabled:cursor-not-allowed disabled:opacity-30"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#1C1C22]/90 px-3 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#6366F1] hover:bg-[#272730] hover:text-white"
                 >
-                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Rotate 90°</span>
                 </button>
 
-                {(() => {
-                  const pageKey = `${activeViewerPage.fileId}:${activeViewerPage.pageIndex}`;
-                  const previewSrc = highResMap[pageKey] || thumbMap[pageKey];
-                  return previewSrc ? (
-                    <img
-                      src={previewSrc}
-                      alt={`${activeViewerPage.fileName} page ${activeViewerPage.pageIndex + 1}`}
-                      draggable={false}
-                      style={{
-                        transform: `rotate(${activeViewerPage.rotationDelta}deg)`,
-                      }}
-                      className="max-h-[68vh] max-w-[calc(100%-5.5rem)] select-none rounded bg-white object-contain shadow-2xl transition-transform duration-150"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center gap-2 text-[#A3A3A3]">
-                      <Loader2
-                        className="h-7 w-7 animate-spin text-[#A5B4FC]"
-                        aria-hidden="true"
-                      />
-                      <span className="text-xs">Rendering page preview…</span>
-                    </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleRemovePage(activeViewerPage.uid);
+                  }}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#1C1C22]/90 px-3 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-red-500/70 hover:bg-red-600/20 hover:text-red-200"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Delete Page</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Close page preview"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setViewerIndex(null);
+                  }}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-[#1C1C22]/90 text-[#E5E5E5] transition-colors hover:border-white/30 hover:bg-[#272730] hover:text-white"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Open Frameless Document Stage (No Cramped Inner Box Border) */}
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.target === e.currentTarget) {
+                  setViewerIndex(null);
+                }
+              }}
+              className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-14 py-2 sm:px-20 sm:py-4"
+            >
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={viewerIndex <= 0}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setViewerIndex((curr) =>
+                    curr !== null && curr > 0 ? curr - 1 : curr
                   );
-                })()}
+                }}
+                className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-[#1C1C22]/85 text-white transition-colors hover:border-[#6366F1] hover:bg-[#6366F1] disabled:cursor-not-allowed disabled:opacity-25 sm:left-5"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
 
-                {loadingHighRes && (
-                  <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-md border border-[#3D3D3D] bg-[#222222]/90 px-2.5 py-1 text-[11px] text-[#A5B4FC]">
-                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                    <span>Sharpening preview…</span>
+              {(() => {
+                const pageKey = `${activeViewerPage.fileId}:${activeViewerPage.pageIndex}`;
+                const previewSrc = highResMap[pageKey] || thumbMap[pageKey];
+                return previewSrc ? (
+                  <img
+                    src={previewSrc}
+                    alt={`${activeViewerPage.fileName} page ${activeViewerPage.pageIndex + 1}`}
+                    draggable={false}
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      transform: `rotate(${activeViewerPage.rotationDelta}deg)`,
+                    }}
+                    className="max-h-[calc(100vh-8.5rem)] max-w-full select-none bg-white object-contain shadow-[0_24px_80px_rgba(0,0,0,0.75)] transition-transform duration-150"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-[#A3A3A3]">
+                    <Loader2
+                      className="h-7 w-7 animate-spin text-[#A5B4FC]"
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs">Rendering page preview…</span>
                   </div>
-                )}
+                );
+              })()}
 
-                <button
-                  type="button"
-                  aria-label="Next page"
-                  disabled={viewerIndex >= pageItems.length - 1}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setViewerIndex((curr) =>
-                      curr !== null && curr < pageItems.length - 1
-                        ? curr + 1
-                        : curr
-                    );
-                  }}
-                  className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#222222]/90 text-white transition-colors hover:border-[#6366F1] hover:bg-[#2C2C34] disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
-
-              {/* Modal Footer */}
-              <div className="flex items-center justify-between gap-3 border-t border-[#3D3D3D] bg-[#222222] px-4 py-2.5 text-xs text-[#A3A3A3]">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={viewerIndex <= 0}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setViewerIndex((curr) =>
-                        curr !== null && curr > 0 ? curr - 1 : curr
-                      );
-                    }}
-                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Previous</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={viewerIndex >= pageItems.length - 1}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setViewerIndex((curr) =>
-                        curr !== null && curr < pageItems.length - 1
-                          ? curr + 1
-                          : curr
-                      );
-                    }}
-                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-                  >
-                    <span>Next</span>
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+              {loadingHighRes && (
+                <div className="pointer-events-none absolute bottom-3 right-4 flex items-center gap-1.5 rounded-md border border-white/15 bg-[#1C1C22]/90 px-2.5 py-1 text-[11px] text-[#A5B4FC]">
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  <span>Sharpening…</span>
                 </div>
-                <span className="hidden text-[11px] text-[#888888] sm:inline">
-                  Use ← / → keys to navigate · Esc to close
-                </span>
-              </div>
+              )}
+
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={viewerIndex >= pageItems.length - 1}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setViewerIndex((curr) =>
+                    curr !== null && curr < pageItems.length - 1
+                      ? curr + 1
+                      : curr
+                  );
+                }}
+                className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-[#1C1C22]/85 text-white transition-colors hover:border-[#6366F1] hover:bg-[#6366F1] disabled:cursor-not-allowed disabled:opacity-25 sm:right-5"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Minimal Bottom Controls Strip */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center justify-center gap-3 px-4 py-3 text-xs text-[#A3A3A3]"
+            >
+              <button
+                type="button"
+                disabled={viewerIndex <= 0}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setViewerIndex((curr) =>
+                    curr !== null && curr > 0 ? curr - 1 : curr
+                  );
+                }}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-white/15 bg-[#1C1C22]/90 px-3 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Previous</span>
+              </button>
+
+              <span
+                data-no-translate="true"
+                className="font-mono text-xs tabular-nums text-[#D4D4D4]"
+              >
+                {viewerIndex + 1} / {pageItems.length}
+              </span>
+
+              <button
+                type="button"
+                disabled={viewerIndex >= pageItems.length - 1}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setViewerIndex((curr) =>
+                    curr !== null && curr < pageItems.length - 1
+                      ? curr + 1
+                      : curr
+                  );
+                }}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-white/15 bg-[#1C1C22]/90 px-3 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <span>Next</span>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+
+              <span className="ml-2 hidden text-[11px] text-[#7A7A7A] sm:inline">
+                ← / → navigate · Esc close
+              </span>
             </div>
           </div>,
           document.body
