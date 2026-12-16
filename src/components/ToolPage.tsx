@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import {
   ArrowLeft,
   ChevronRight,
+  Loader2,
   RotateCcw,
   Sparkles,
   Upload,
@@ -17,6 +18,7 @@ import { ToolIcon } from './ToolIcon';
 import { ToolWorkspace } from './ToolWorkspace';
 import { SponsoredBanner } from './SponsoredBanner';
 import { FaqAccordion } from './FaqAccordion';
+import { getLazyToolComponent } from '../tools/toolLoader';
 
 interface ToolPageProps {
   tool: CatalogTool;
@@ -152,6 +154,7 @@ export function ToolPage({
   const catMeta = getMainCategoryMeta(tool.mainCategory);
   const content = getToolPageContent(tool);
   const relatedTools = getRelatedCatalogTools(tool, 4);
+  const LazyToolComponent = getLazyToolComponent(tool.slug);
 
   return (
     <main className="mx-auto w-full max-w-[1680px] px-3 pb-20 pt-4 sm:px-6 lg:px-8">
@@ -209,7 +212,18 @@ export function ToolPage({
 
         {/* Workspace Area */}
         <div className="mt-6">
-          {tool.hasWorkingEngine ? (
+          {LazyToolComponent ? (
+            <Suspense
+              fallback={
+                <div className="flex min-h-[240px] items-center justify-center gap-2.5 rounded-xl border border-[#3D3D3D] bg-[#222222] text-sm text-[#A3A3A3]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#A5B4FC]" aria-hidden="true" />
+                  <span>Loading {tool.name}…</span>
+                </div>
+              }
+            >
+              <LazyToolComponent tool={tool} />
+            </Suspense>
+          ) : tool.hasWorkingEngine ? (
             <ToolWorkspace tool={tool} />
           ) : (
             <ToolInputWorkspace tool={tool} />

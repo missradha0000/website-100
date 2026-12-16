@@ -274,8 +274,9 @@ export function ToolsDirectoryPage({
           Get Started with <span className="text-[#8E8E8E]">Tools</span>
         </h1>
         <p className="mt-2.5 text-sm leading-relaxed text-[#A3A3A3] sm:text-base">
-          Click any tool across PDF, Image, Text &amp; Viral, QR &amp; Barcode, and
-          Utility categories to open its local browser workspace.
+          Click any of our 160 tools across PDF Organize, PDF Edit &amp; Security, PDF
+          Converters, Image &amp; Photo, QR &amp; Barcode, and Text, Developer &amp; Daily
+          Utilities to open its local browser workspace.
         </p>
 
         {/* Live Search Bar */}
@@ -289,8 +290,8 @@ export function ToolsDirectoryPage({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search for a tool (e.g., 'split', 'qr', 'compress', 'resize')..."
-            aria-label="Search all 100 tools"
+            placeholder="Search for a tool (e.g., 'merge', 'split', 'qr', 'compress', 'age')..."
+            aria-label="Search all 160 tools"
             className="h-12 w-full rounded-xl border border-[#3D3D3D] bg-[#2A2A2A] pl-11 pr-24 text-sm text-white placeholder-[#888888] transition-colors focus:border-[#6366F1] focus:outline-none"
           />
           {query ? (

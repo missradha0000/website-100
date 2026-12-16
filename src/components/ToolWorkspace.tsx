@@ -93,7 +93,22 @@ Every document processed in Tveezal Sutra remains inside local browser memory fr
 - Share this compiled brief with engineering leadership
 - Archive the exported PDF in your local repository`;
 
-export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
+const LEGACY_WORKSPACE_ID: Record<string, string> = {
+  'qr-code-generator': 'qr-generator',
+  'organize-pdf-pages': 'organize-pages',
+  'delete-pdf-pages': 'delete-pages',
+  'extract-pdf-pages': 'extract-pages',
+  'add-watermark-pdf': 'add-watermark',
+  'add-page-numbers-pdf': 'page-numbers',
+  'header-footer-pdf': 'header-footer',
+};
+
+export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
+  const tool: CatalogTool =
+    LEGACY_WORKSPACE_ID[rawTool.id] !== undefined
+      ? { ...rawTool, id: LEGACY_WORKSPACE_ID[rawTool.id] }
+      : rawTool;
+
   const [files, setFiles] = useState<File[]>([]);
   const [loadingSample, setLoadingSample] = useState(false);
   const [busy, setBusy] = useState(false);

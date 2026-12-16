@@ -23,7 +23,7 @@ export function FiveColumnToolsList({
   compact = false,
 }: FiveColumnToolsListProps) {
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
       {MAIN_CATEGORIES.map((cat) => {
         const tools = getCatalogToolsByCategory(cat.name);
         return (
@@ -102,7 +102,7 @@ export function AllToolsPreFooter({
               All Browser Tools
             </h2>
             <p className="mt-1.5 text-sm text-[#A3A3A3]">
-              Jump straight into any utility across our 5 color-coded suites.
+              Jump straight into any utility across our 6 color-coded suites.
             </p>
           </div>
 

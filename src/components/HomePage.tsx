@@ -109,7 +109,7 @@ export function HomePage({
           <div className="mx-auto max-w-3xl text-center">
             <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
               One Private Workspace for{' '}
-              <span className="text-[#A5B4FC]">100 Daily Browser Tools</span>
+              <span className="text-[#A5B4FC]">160 Daily Browser Tools</span>
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#B3B3B3] sm:text-lg">
@@ -144,8 +144,8 @@ export function HomePage({
             </div>
           </div>
 
-          {/* 5 Category Quick-Overview Bento Strip */}
-          <div className="mt-12 grid grid-cols-1 border-l border-t border-[#3D3D3D] bg-[#222222] sm:grid-cols-2 lg:grid-cols-5">
+          {/* 6 Category Quick-Overview Bento Strip */}
+          <div className="mt-12 grid grid-cols-1 border-l border-t border-[#3D3D3D] bg-[#222222] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {MAIN_CATEGORIES.map((cat) => {
               const isSelected = activeCategory === cat.name;
               return (
@@ -325,7 +325,7 @@ export function HomePage({
               {
                 icon: Lock,
                 title: 'No Accounts Required',
-                desc: 'Open any of the 100 tools immediately with zero login walls.',
+                desc: 'Open any of the 160 tools immediately with zero login walls.',
               },
               {
                 icon: HardDrive,
