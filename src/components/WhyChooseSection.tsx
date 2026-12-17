@@ -76,7 +76,7 @@ function CircleBadge({ item }: { item: HighlightCircle }) {
   if (item.variant === 'white') {
     return (
       <div
-        className={`${baseSize} bg-[radial-gradient(circle_at_35%_25%,#FFFFFF_0%,#F4F4F5_65%,#E4E4E7_100%)] shadow-[0_14px_34px_rgba(0,0,0,0.42)] ring-1 ring-white`}
+        className={`${baseSize} bg-[radial-gradient(circle_at_35%_25%,#FFFFFF_0%,#F4F4F5_65%,#E4E4E7_100%)] shadow-[0_12px_28px_rgba(15,23,42,0.14)] dark:shadow-[0_14px_34px_rgba(0,0,0,0.42)] ring-1 ring-black/10 dark:ring-white`}
       >
         <span
           aria-hidden="true"
@@ -140,7 +140,7 @@ function DottedConnector() {
       {Array.from({ length: 6 }).map((_, idx) => (
         <span
           key={idx}
-          className="h-1.5 w-1.5 rounded-full bg-[#52525B]"
+          className="h-1.5 w-1.5 rounded-full bg-[var(--ts-border-strong)]"
         />
       ))}
     </div>
@@ -157,7 +157,7 @@ export function WhyChooseSection() {
       <div className="mx-auto max-w-3xl text-center">
         <h2
           id="why-choose-tveezal-heading"
-          className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[42px]"
+          className="font-display text-3xl font-extrabold tracking-tight text-[var(--ts-text-heading)] sm:text-4xl lg:text-[42px]"
         >
           <span>Why choose</span>{' '}
           <span
@@ -168,7 +168,7 @@ export function WhyChooseSection() {
           </span>
           <span>?</span>
         </h2>
-        <p className="mt-3 text-sm text-[#A3A3A3] sm:text-base">
+        <p className="mt-3 text-sm text-[var(--ts-text-muted)] sm:text-base">
           All your documents, images and files in one place &ndash; fast, private and completely free
         </p>
       </div>
@@ -180,10 +180,10 @@ export function WhyChooseSection() {
             <div className="group flex flex-col items-center text-center lg:w-[224px] xl:w-[240px]">
               <CircleBadge item={item} />
 
-              <h3 className="mt-6 font-display text-sm font-semibold text-white sm:text-base">
+              <h3 className="mt-6 font-display text-sm font-semibold text-[var(--ts-text-heading)] sm:text-base">
                 {item.title}
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#A3A3A3] sm:text-[13px]">
+              <p className="mt-2 text-xs leading-relaxed text-[var(--ts-text-muted)] sm:text-[13px]">
                 {item.line1}
                 <br />
                 {item.line2}

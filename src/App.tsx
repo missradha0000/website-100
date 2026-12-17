@@ -13,9 +13,12 @@ import {
 import { Footer, type LegalDocType } from './components/Footer';
 import { AllToolsPreFooter } from './components/AllToolsDirectoryList';
 import { LanguageSelector } from './components/LanguageSelector';
+import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { LanguageProvider } from './i18n/LanguageContext';
+import { ThemeProvider } from './theme/ThemeContext';
 import { DomTranslator } from './i18n/DomTranslator';
 import {
+  TOOLS_REGISTRY,
   getCatalogToolBySlug,
   getCategoryBySlug,
   getMainCategoryMeta,
@@ -170,9 +173,8 @@ export default function App() {
     if (view.type === 'tools') {
       if (view.category === 'All') {
         applyRouteSeo({
-          title: 'All 160 Free Browser Tools Directory — Tveezal Sutra',
-          description:
-            'Browse all 160 privacy-first client-side tools across PDF Organize, PDF Edit & Security, PDF Converters, Image & Photo, QR & Barcode, and Daily Utilities.',
+          title: `All ${TOOLS_REGISTRY.length} Free Browser Tools Directory — Tveezal Sutra`,
+          description: `Browse all ${TOOLS_REGISTRY.length} privacy-first client-side tools across PDF Organize, PDF Edit & Security, PDF Converters, Image & Photo, QR & Barcode, and Daily Utilities.`,
           canonicalPath: '/tools',
         });
       } else {
@@ -199,8 +201,7 @@ export default function App() {
     if (view.type === 'about') {
       applyRouteSeo({
         title: 'About Tveezal Sutra — 100% Client-Side Browser Toolkit',
-        description:
-          'Learn how Tveezal Sutra delivers 160 fast, private browser tools with zero file uploads, zero accounts, and full offline capability.',
+        description: `Learn how Tveezal Sutra delivers ${TOOLS_REGISTRY.length} fast, private browser tools with zero file uploads, zero accounts, and full offline capability.`,
         canonicalPath: '/about',
       });
       return;
@@ -232,9 +233,8 @@ export default function App() {
     }
 
     applyRouteSeo({
-      title: 'Tveezal Sutra — 160 Free Private Browser Tools for PDF, Image, QR & Daily Tasks',
-      description:
-        'Tveezal Sutra is a 100% client-side toolkit with 160 private browser tools across PDF Organize, PDF Edit & Security, PDF Converters, Image & Photo, QR & Barcode, and Text & Daily Utilities.',
+      title: `Tveezal Sutra — 140+ Free Private Browser Tools for PDF, Image, QR & Daily Tasks`,
+      description: `Tveezal Sutra is a 100% client-side toolkit with 140+ private browser tools across PDF Organize, PDF Edit & Security, PDF Converters, Image & Photo, QR & Barcode, and Text & Daily Utilities.`,
       canonicalPath: '/',
     });
   }, [view]);
@@ -329,29 +329,31 @@ export default function App() {
           : 'home';
 
   return (
-    <LanguageProvider>
-      <DomTranslator />
-      <div className="flex min-h-screen flex-col bg-[#222222] text-[#D4D4D4]">
-        <Navbar
-          activeSection={activeNavSection}
-          onNavigate={handleNavigate}
-          onSelectTool={openTool}
-          onSelectCategory={openToolsDirectory}
-          onOpenContact={openContact}
-          onOpenFaq={openFaq}
-          onOpenLegal={openLegal}
-        />
+    <ThemeProvider>
+      <LanguageProvider>
+        <DomTranslator />
+        <div className="flex min-h-screen flex-col bg-[var(--ts-bg-canvas)] text-[var(--ts-text-primary)]">
+          <Navbar
+            activeSection={activeNavSection}
+            onNavigate={handleNavigate}
+            onSelectTool={openTool}
+            onSelectCategory={openToolsDirectory}
+            onOpenContact={openContact}
+            onOpenFaq={openFaq}
+            onOpenLegal={openLegal}
+          />
 
-        {/* Page-level Language Switcher aligned right below Explore Tools (scrolls naturally with the page) */}
-        <div className={view.type === 'home' ? 'hero-dot-bg' : undefined}>
-          <div className="mx-auto flex w-full max-w-[1680px] justify-end px-3 pt-3 sm:px-6 lg:px-8">
-            <LanguageSelector
-              variant="header-compact"
-              placement="down"
-              align="right"
-            />
+          {/* Page-level Theme & Language Switcher aligned right below header (scrolls naturally with the page) */}
+          <div className={view.type === 'home' ? 'hero-dot-bg' : undefined}>
+            <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-end gap-2.5 px-3 pt-3 sm:px-6 lg:px-8">
+              <ThemeSwitcher />
+              <LanguageSelector
+                variant="header-compact"
+                placement="down"
+                align="right"
+              />
+            </div>
           </div>
-        </div>
 
         <div className="flex-1">
           {view.type === 'home' && (
@@ -417,12 +419,13 @@ export default function App() {
             type="button"
             aria-label="Scroll back to top"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="fixed bottom-5 right-5 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#4D4D4D] bg-[#383838] text-white shadow-lg transition-colors hover:border-[#A5B4FC] hover:bg-[#444444]"
+            className="fixed bottom-5 right-5 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--ts-border-strong)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-heading)] shadow-lg transition-colors hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)]"
           >
             <ArrowUp className="h-4 w-4" />
           </button>
         )}
       </div>
     </LanguageProvider>
+    </ThemeProvider>
   );
 }

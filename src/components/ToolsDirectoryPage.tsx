@@ -30,7 +30,7 @@ export function BentoToolGrid({
   onSelect: (slug: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 border-l border-t border-[#3D3D3D] bg-[#222222] sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 border-l border-t border-[var(--ts-border)] bg-[var(--ts-bg-surface)] sm:grid-cols-2 lg:grid-cols-4">
       {tools.map((tool, index) => {
         const meta = getMainCategoryMeta(tool.mainCategory);
         const isFirstOfSub =
@@ -41,7 +41,7 @@ export function BentoToolGrid({
             key={tool.id}
             type="button"
             onClick={() => onSelect(tool.slug)}
-            className="group relative flex min-h-[164px] cursor-pointer flex-col items-start border-b border-r border-[#3D3D3D] bg-[#2A2A2A] p-6 text-left transition-colors duration-150 hover:bg-[#323232] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#6366F1]"
+            className="group relative flex min-h-[164px] cursor-pointer flex-col items-start border-b border-r border-[var(--ts-border)] bg-[var(--ts-bg-surface)] p-6 text-left transition-colors duration-150 hover:bg-[var(--ts-bg-surface-hover)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ts-accent)]"
           >
             <div className="flex w-full items-start justify-between gap-2">
               <span
@@ -61,12 +61,12 @@ export function BentoToolGrid({
 
             <h4
               data-no-translate="true"
-              className="mt-4 font-display text-[15px] font-semibold text-white transition-colors group-hover:text-white"
+              className="mt-4 font-display text-[15px] font-semibold text-[var(--ts-text-heading)] transition-colors group-hover:text-[var(--ts-text-heading)]"
             >
               {tool.name}
             </h4>
 
-            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#A3A3A3]">
+            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--ts-text-muted)]">
               {tool.shortDescription}
             </p>
           </button>
@@ -138,7 +138,7 @@ export function UnifiedCategorySection({
 
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#A3A3A3] transition-colors group-hover:bg-[#2A2A2A] group-hover:text-white"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--ts-text-muted)] transition-colors group-hover:bg-[var(--ts-bg-surface)] group-hover:text-[var(--ts-text-heading)]"
         >
           <ChevronDown
             className={`h-5 w-5 transition-transform duration-200 ${
@@ -152,14 +152,14 @@ export function UnifiedCategorySection({
       {!isCollapsed && (
         <>
           {availableSubs.length > 1 && (
-            <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[#343434] pb-3 text-xs">
+            <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[var(--ts-border-soft)] pb-3 text-xs">
               <button
                 type="button"
                 onClick={() => setSelectedSub('All')}
                 className={`cursor-pointer font-medium transition-colors ${
                   effectiveSub === 'All'
-                    ? 'text-white underline decoration-[#6366F1] decoration-2 underline-offset-8'
-                    : 'text-[#A3A3A3] hover:text-white'
+                    ? 'text-[var(--ts-text-heading)] underline decoration-[var(--ts-accent)] decoration-2 underline-offset-8'
+                    : 'text-[var(--ts-text-muted)] hover:text-[var(--ts-text-heading)]'
                 }`}
               >
                 All {catMeta.shortLabel}
@@ -175,7 +175,7 @@ export function UnifiedCategorySection({
                     className={`cursor-pointer font-medium transition-colors ${
                       active
                         ? `${catMeta.textClass} underline decoration-current decoration-2 underline-offset-8`
-                        : 'text-[#A3A3A3] hover:text-white'
+                        : 'text-[var(--ts-text-muted)] hover:text-[var(--ts-text-heading)]'
                     }`}
                   >
                     {subName}
@@ -270,11 +270,11 @@ export function ToolsDirectoryPage({
     <main className="mx-auto w-full max-w-[1680px] px-3 pb-20 pt-8 sm:px-6 lg:px-8">
       {/* Page Header */}
       <section className="mx-auto max-w-3xl text-center">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-          Get Started with <span className="text-[#8E8E8E]">Tools</span>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ts-text-heading)] sm:text-4xl">
+          Get Started with <span className="text-[var(--ts-text-faint)]">Tools</span>
         </h1>
-        <p className="mt-2.5 text-sm leading-relaxed text-[#A3A3A3] sm:text-base">
-          Click any of our 160 tools across PDF Organize, PDF Edit &amp; Security, PDF
+        <p className="mt-2.5 text-sm leading-relaxed text-[var(--ts-text-muted)] sm:text-base">
+          Click any of our 140+ tools across PDF Organize, PDF Edit &amp; Security, PDF
           Converters, Image &amp; Photo, QR &amp; Barcode, and Text, Developer &amp; Daily
           Utilities to open its local browser workspace.
         </p>
@@ -282,7 +282,7 @@ export function ToolsDirectoryPage({
         {/* Live Search Bar */}
         <div className="relative mx-auto mt-6 max-w-xl">
           <Search
-            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]"
+            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ts-text-faint)]"
             aria-hidden="true"
           />
           <input
@@ -291,20 +291,20 @@ export function ToolsDirectoryPage({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search for a tool (e.g., 'merge', 'split', 'qr', 'compress', 'age')..."
-            aria-label="Search all 160 tools"
-            className="h-12 w-full rounded-xl border border-[#3D3D3D] bg-[#2A2A2A] pl-11 pr-24 text-sm text-white placeholder-[#888888] transition-colors focus:border-[#6366F1] focus:outline-none"
+            aria-label={`Search all ${TOOLS_CATALOG.length} tools`}
+            className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] pl-11 pr-24 text-sm text-[var(--ts-text-heading)] placeholder-[var(--ts-text-faint)] transition-colors focus:border-[var(--ts-accent)] focus:outline-none"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#A3A3A3] hover:bg-[#383838] hover:text-white"
+              className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ts-text-muted)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
             >
               <X className="h-4 w-4" />
             </button>
           ) : (
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-[#3D3D3D] bg-[#222222] px-2 py-1 font-mono text-[11px] font-medium text-[#D4D4D4]">
+            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-[var(--ts-border)] bg-[var(--ts-bg-subtle)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--ts-text-primary)]">
               Ctrl + K
             </kbd>
           )}
@@ -319,8 +319,8 @@ export function ToolsDirectoryPage({
             onClick={() => setActiveCategory('All')}
             className={`cursor-pointer rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors sm:text-sm ${
               activeCategory === 'All'
-                ? 'border-[#6366F1] bg-[#6366F1] text-white'
-                : 'border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:bg-[#323232] hover:text-white'
+                ? 'border-[var(--ts-accent)] bg-[var(--ts-accent)] text-white'
+                : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]'
             }`}
           >
             All Tools
@@ -336,7 +336,7 @@ export function ToolsDirectoryPage({
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors sm:text-sm ${
                   isActive
                     ? cat.activeTabClass
-                    : 'border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:bg-[#323232] hover:text-white'
+                    : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]'
                 }`}
               >
                 {!isActive && (
@@ -359,10 +359,10 @@ export function ToolsDirectoryPage({
 
       {/* Results Count Summary when filtering */}
       {(normalizedQuery || activeCategory !== 'All') && (
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-b border-[#343434] pb-3 text-xs text-[#A3A3A3]">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ts-border-soft)] pb-3 text-xs text-[var(--ts-text-muted)]">
           <span>
             Showing{' '}
-            <strong className="font-mono text-white">{filteredTools.length}</strong>{' '}
+            <strong className="font-mono text-[var(--ts-text-heading)]">{filteredTools.length}</strong>{' '}
             {filteredTools.length === 1 ? 'tool' : 'tools'}
             {activeCategory !== 'All' ? ` in ${activeCategory}` : ''}
             {normalizedQuery ? ` matching "${query.trim()}"` : ''}
@@ -373,7 +373,7 @@ export function ToolsDirectoryPage({
               setQuery('');
               setActiveCategory('All');
             }}
-            className="cursor-pointer font-medium text-[#A5B4FC] hover:text-white"
+            className="cursor-pointer font-medium text-[var(--ts-accent-soft)] hover:text-[var(--ts-text-heading)]"
           >
             Reset filters
           </button>
@@ -382,11 +382,11 @@ export function ToolsDirectoryPage({
 
       {/* Unified Continuous Category Sections */}
       {categoryGroups.length === 0 ? (
-        <div className="mt-10 rounded-xl border border-[#3D3D3D] bg-[#2A2A2A] px-6 py-14 text-center">
-          <p className="font-display text-base font-semibold text-white">
+        <div className="mt-10 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] px-6 py-14 text-center">
+          <p className="font-display text-base font-semibold text-[var(--ts-text-heading)]">
             No tools found for &ldquo;{query.trim()}&rdquo;
           </p>
-          <p className="mt-1.5 text-sm text-[#A3A3A3]">
+          <p className="mt-1.5 text-sm text-[var(--ts-text-muted)]">
             Try searching by keyword like PDF, resize, QR, barcode, JSON, or EMI.
           </p>
           <button
@@ -395,7 +395,7 @@ export function ToolsDirectoryPage({
               setQuery('');
               setActiveCategory('All');
             }}
-            className="mt-5 cursor-pointer rounded-lg bg-[#6366F1] px-4 py-2 text-xs font-medium text-white hover:bg-[#4F46E5]"
+            className="mt-5 cursor-pointer rounded-lg bg-[var(--ts-accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--ts-accent-hover)]"
           >
             Show All Tools
           </button>

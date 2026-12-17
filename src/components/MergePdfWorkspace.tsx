@@ -789,7 +789,7 @@ export function MergePdfWorkspace() {
         className={`group flex min-h-[340px] w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1] sm:min-h-[390px] ${
           isDraggingUpload
             ? 'border-[#6366F1] bg-[#6366F1]/12'
-            : 'border-[#4D4D4D] bg-[#222222] hover:border-[#A5B4FC] hover:bg-[#262626]'
+            : 'border-[#4D4D4D] bg-[var(--ts-bg-surface-alt)] hover:border-[#A5B4FC] hover:bg-[#262626]'
         }`}
       >
         {readingFiles ? (
@@ -856,7 +856,7 @@ export function MergePdfWorkspace() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={readingFiles}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3.5 text-xs font-semibold text-white transition-colors hover:border-[#6366F1] hover:bg-[#2C2C32] disabled:opacity-50"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-3.5 text-xs font-semibold text-white transition-colors hover:border-[#6366F1] hover:bg-[#2C2C32] disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5 text-[#A5B4FC]" aria-hidden="true" />
                 <span>Add More Files</span>
@@ -866,7 +866,7 @@ export function MergePdfWorkspace() {
                 type="button"
                 onClick={handleClearAll}
                 disabled={merging}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3.5 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-3.5 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Clear All</span>
@@ -881,7 +881,7 @@ export function MergePdfWorkspace() {
                   value={sortOption}
                   disabled={pdfFiles.length < 2 || mode !== 'file'}
                   onChange={(e) => applySortOrder(e.target.value as SortOption)}
-                  className="h-10 cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] focus:border-[#6366F1] focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                  className="h-10 cursor-pointer rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] focus:border-[#6366F1] focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <option value="manual">Sort: Custom Order</option>
                   <option value="name-asc">Sort: Name (A–Z)</option>
@@ -901,7 +901,7 @@ export function MergePdfWorkspace() {
                     merging
                   }
                   onClick={handleReverseOrder}
-                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Reverse</span>
@@ -927,12 +927,12 @@ export function MergePdfWorkspace() {
           </div>
 
           {/* 2. MODE SWITCHER & HOW IT WORKS HELPER */}
-          <div className="space-y-4 border-t border-[#3D3D3D] pt-5">
+          <div className="space-y-4 border-t border-[var(--ts-border)] pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
             aria-label="Merge workflow mode"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#3D3D3D] bg-[#222222] p-1"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-1"
           >
             <button
               type="button"
@@ -975,7 +975,7 @@ export function MergePdfWorkspace() {
             <button
               type="button"
               onClick={handleRebuildPageModeFromFiles}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-[#525252] hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sync Pages from File Mode</span>
@@ -984,7 +984,7 @@ export function MergePdfWorkspace() {
         </div>
 
         {/* Compact "How it works" helper box */}
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#3D3D3D] bg-[#222222] px-4 py-3 text-xs leading-relaxed text-[#B3B3B3]">
+        <div className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-4 py-3 text-xs leading-relaxed text-[#B3B3B3]">
           <Info
             className="mt-0.5 h-4 w-4 shrink-0 text-[#A5B4FC]"
             aria-hidden="true"
@@ -1049,7 +1049,7 @@ export function MergePdfWorkspace() {
                   className={`flex flex-col gap-3 rounded-xl border p-4 transition-colors lg:flex-row lg:items-center lg:justify-between ${
                     isDragTarget
                       ? 'border-[#6366F1] bg-[#282834]'
-                      : 'border-[#3D3D3D] bg-[#222222]'
+                      : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)]'
                   } ${isDragged ? 'opacity-60' : 'opacity-100'}`}
                 >
                   {/* Left: Drag Handle, Order Controls & File Metadata */}
@@ -1067,7 +1067,7 @@ export function MergePdfWorkspace() {
                         aria-label={`Move ${item.file.name} up`}
                         disabled={idx === 0}
                         onClick={() => handleMoveFile(idx, -1)}
-                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#6366F1] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[var(--ts-border)] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#6366F1] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
                       >
                         <ArrowUp className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -1076,7 +1076,7 @@ export function MergePdfWorkspace() {
                         aria-label={`Move ${item.file.name} down`}
                         disabled={idx === pdfFiles.length - 1}
                         onClick={() => handleMoveFile(idx, 1)}
-                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#6366F1] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[var(--ts-border)] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#6366F1] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
                       >
                         <ArrowDown className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -1131,7 +1131,7 @@ export function MergePdfWorkspace() {
                         className={`h-10 w-full rounded-lg border bg-[#1B1B1F] px-3 font-mono text-xs text-white placeholder-[#777777] focus:outline-none ${
                           rangeError
                             ? 'border-amber-400/70 focus:border-amber-400'
-                            : 'border-[#3D3D3D] focus:border-[#6366F1]'
+                            : 'border-[var(--ts-border)] focus:border-[#6366F1]'
                         }`}
                       />
                       <p
@@ -1155,7 +1155,7 @@ export function MergePdfWorkspace() {
                       type="button"
                       onClick={() => handleRemoveFile(item.id)}
                       aria-label={`Delete ${item.file.name}`}
-                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300"
+                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 text-xs font-medium text-[#D4D4D4] transition-colors hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete</span>
@@ -1187,14 +1187,14 @@ export function MergePdfWorkspace() {
             )}
 
             {pageItems.length === 0 ? (
-              <div className="rounded-xl border border-[#3D3D3D] bg-[#222222] p-8 text-center">
+              <div className="rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-8 text-center">
                 <p className="text-sm text-[#D4D4D4]">
                   All pages have been removed from the queue.
                 </p>
                 <button
                   type="button"
                   onClick={handleRebuildPageModeFromFiles}
-                  className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3.5 py-2 text-xs font-medium text-white hover:border-[#6366F1]"
+                  className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3.5 py-2 text-xs font-medium text-white hover:border-[#6366F1]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Restore All Pages</span>
@@ -1268,8 +1268,8 @@ export function MergePdfWorkspace() {
                         isDragTarget
                           ? 'border-[#6366F1] bg-[#282834]'
                           : isTapSelected
-                            ? 'border-[#6366F1]/70 bg-[#222222]'
-                            : 'border-[#3D3D3D] bg-[#222222] hover:border-[#525252]'
+                            ? 'border-[#6366F1]/70 bg-[var(--ts-bg-surface-alt)]'
+                            : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] hover:border-[#525252]'
                       } ${isDragged ? 'opacity-55' : 'opacity-100'}`}
                     >
                       {/* Thumbnail stage — crisp preview, streams in line-by-line */}
@@ -1348,7 +1348,7 @@ export function MergePdfWorkspace() {
                       </div>
 
                       {/* Always-visible source PDF page number & source file name */}
-                      <div className="min-w-0 border-t border-[#3D3D3D] bg-[#222222] px-1.5 py-1.5">
+                      <div className="min-w-0 border-t border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-1.5 py-1.5">
                         <div className="flex items-center justify-between gap-1">
                           <span
                             data-no-translate="true"
@@ -1383,8 +1383,8 @@ export function MergePdfWorkspace() {
       </div>
 
       {/* 3. MERGE OPTIONS, LARGE PRIMARY CTA & INSTANT DOWNLOAD */}
-      <div className="space-y-4 border-t border-[#3D3D3D] pt-5">
-        <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#3D3D3D] bg-[#222222] p-4 sm:p-5 lg:grid-cols-12 lg:items-center">
+      <div className="space-y-4 border-t border-[var(--ts-border)] pt-5">
+        <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-4 sm:p-5 lg:grid-cols-12 lg:items-center">
           <div className="space-y-3 lg:col-span-8">
             <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[#E5E5E5]">
               <input
@@ -1443,7 +1443,7 @@ export function MergePdfWorkspace() {
                 clearMergedOutput();
               }}
               placeholder="tveezal-merged.pdf"
-              className="mt-1.5 h-10 w-full rounded-lg border border-[#3D3D3D] bg-[#1B1B1F] px-3 text-sm text-white placeholder-[#777777] focus:border-[#6366F1] focus:outline-none"
+              className="mt-1.5 h-10 w-full rounded-lg border border-[var(--ts-border)] bg-[#1B1B1F] px-3 text-sm text-white placeholder-[#777777] focus:border-[#6366F1] focus:outline-none"
             />
           </div>
         </div>

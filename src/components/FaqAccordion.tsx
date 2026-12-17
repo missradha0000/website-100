@@ -32,11 +32,11 @@ export function FaqAccordion({
 
   return (
     <section aria-label={title} className="w-full">
-      <h2 className="mb-8 text-center font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+      <h2 className="mb-8 text-center font-display text-2xl font-bold tracking-tight text-[var(--ts-text-heading)] sm:text-3xl">
         {title}
       </h2>
 
-      <div className="mx-auto max-w-3xl divide-y divide-[#3D3D3D] overflow-hidden rounded-xl border border-[#3D3D3D] bg-[#2A2A2A]">
+      <div className="mx-auto max-w-3xl divide-y divide-[var(--ts-border)] overflow-hidden rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface)]">
         {items.map((item, idx) => {
           const isOpen = openIndices.has(idx);
           return (
@@ -45,21 +45,21 @@ export function FaqAccordion({
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => toggleIndex(idx)}
-                className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[#323232] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#6366F1] sm:px-6"
+                className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[var(--ts-bg-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ts-accent)] sm:px-6"
               >
-                <span className="font-display text-sm font-semibold text-white sm:text-base">
+                <span className="font-display text-sm font-semibold text-[var(--ts-text-heading)] sm:text-base">
                   {item.question}
                 </span>
-                <span className="shrink-0 text-[#A3A3A3]" aria-hidden="true">
+                <span className="shrink-0 text-[var(--ts-text-muted)]" aria-hidden="true">
                   {isOpen ? (
-                    <Minus className="h-4 w-4 text-[#A5B4FC]" />
+                    <Minus className="h-4 w-4 text-[var(--ts-accent-soft)]" />
                   ) : (
                     <Plus className="h-4 w-4" />
                   )}
                 </span>
               </button>
               {isOpen && (
-                <div className="border-t border-[#3D3D3D] bg-[#242424] px-5 py-4 text-sm leading-relaxed text-[#D4D4D4] sm:px-6">
+                <div className="border-t border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-5 py-4 text-sm leading-relaxed text-[var(--ts-text-primary)] sm:px-6">
                   {item.answer}
                 </div>
               )}

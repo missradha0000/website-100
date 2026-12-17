@@ -1,22 +1,111 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
-  :root {
+  :root,
+  [data-theme="dark"] {
     color-scheme: dark;
-    --bg-canvas: #222222;
-    --bg-chrome: #222222;
-    --bg-surface: #2a2a2a;
-    --bg-surface-hover: #323232;
-    --border-subtle: #3d3d3d;
-    --accent-indigo: #6366f1;
-    --accent-indigo-soft: #a5b4fc;
+    --ts-bg-canvas: #222222;
+    --ts-bg-chrome: #222222;
+    --ts-bg-footer: #222222;
+    --ts-bg-surface: #2a2a2a;
+    --ts-bg-surface-alt: #242424;
+    --ts-bg-surface-hover: #323232;
+    --ts-bg-input: #222222;
+    --ts-bg-subtle: #1e1e1e;
+    --ts-border: #3d3d3d;
+    --ts-border-soft: #343434;
+    --ts-border-strong: #4d4d4d;
+    --ts-text-heading: #ffffff;
+    --ts-text-primary: #d4d4d4;
+    --ts-text-secondary: #b3b3b3;
+    --ts-text-muted: #a3a3a3;
+    --ts-text-faint: #888888;
+    --ts-accent: #6366f1;
+    --ts-accent-hover: #4f46e5;
+    --ts-accent-soft: #a5b4fc;
+    --ts-accent-tint: rgba(99, 102, 241, 0.16);
+    --ts-dot-pattern: rgba(255, 255, 255, 0.055);
+    --ts-cat-red: #f87171;
+    --ts-cat-orange: #fb923c;
+    --ts-cat-blue: #60a5fa;
+    --ts-cat-amber: #facc15;
+    --ts-cat-green: #4ade80;
+    --ts-cat-purple: #c084fc;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    --ts-bg-canvas: #f8fafc;
+    --ts-bg-chrome: #ffffff;
+    --ts-bg-footer: #ffffff;
+    --ts-bg-surface: #ffffff;
+    --ts-bg-surface-alt: #f1f5f9;
+    --ts-bg-surface-hover: #f1f5f9;
+    --ts-bg-input: #ffffff;
+    --ts-bg-subtle: #f1f5f9;
+    --ts-border: #e2e8f0;
+    --ts-border-soft: #e2e8f0;
+    --ts-border-strong: #cbd5e1;
+    --ts-text-heading: #0f172a;
+    --ts-text-primary: #1e293b;
+    --ts-text-secondary: #475569;
+    --ts-text-muted: #475569;
+    --ts-text-faint: #64748b;
+    --ts-accent: #4f46e5;
+    --ts-accent-hover: #4338ca;
+    --ts-accent-soft: #4338ca;
+    --ts-accent-tint: rgba(79, 70, 229, 0.10);
+    --ts-dot-pattern: rgba(15, 23, 42, 0.07);
+    --ts-cat-red: #dc2626;
+    --ts-cat-orange: #c2410c;
+    --ts-cat-blue: #1d4ed8;
+    --ts-cat-amber: #a16207;
+    --ts-cat-green: #15803d;
+    --ts-cat-purple: #7e22ce;
+  }
+
+  [data-theme="yellow"] {
+    color-scheme: light;
+    --ts-bg-canvas: #fde047;
+    --ts-bg-chrome: #facc15;
+    --ts-bg-footer: #ffffff;
+    --ts-bg-surface: #ffffff;
+    --ts-bg-surface-alt: #ffffff;
+    --ts-bg-surface-hover: #f4f4f5;
+    --ts-bg-input: #ffffff;
+    --ts-bg-subtle: #f4f4f5;
+    --ts-border: #e4e4e7;
+    --ts-border-soft: #f4f4f5;
+    --ts-border-strong: #d4d4d8;
+    --ts-text-heading: #18181b;
+    --ts-text-primary: #27272a;
+    --ts-text-secondary: #3f3f46;
+    --ts-text-muted: #52525b;
+    --ts-text-faint: #71717a;
+    --ts-accent: #b45309;
+    --ts-accent-hover: #92400e;
+    --ts-accent-soft: #78350f;
+    --ts-accent-tint: rgba(180, 83, 9, 0.14);
+    --ts-dot-pattern: rgba(161, 98, 7, 0.18);
+    --ts-cat-red: #b91c1c;
+    --ts-cat-orange: #c2410c;
+    --ts-cat-blue: #1d4ed8;
+    --ts-cat-amber: #a16207;
+    --ts-cat-green: #15803d;
+    --ts-cat-purple: #7e22ce;
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: #222222;
-    color: #d4d4d4;
+    background-color: var(--ts-bg-canvas);
+    color: var(--ts-text-primary);
     font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: var(--ts-bg-canvas);
+    color: var(--ts-text-primary);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -29,8 +118,27 @@
 }
 
 .hero-dot-bg {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-image: radial-gradient(var(--ts-dot-pattern) 1px, transparent 1px);
   background-size: 28px 28px;
+}
+
+.cat-text-red {
+  color: var(--ts-cat-red);
+}
+.cat-text-orange {
+  color: var(--ts-cat-orange);
+}
+.cat-text-blue {
+  color: var(--ts-cat-blue);
+}
+.cat-text-amber {
+  color: var(--ts-cat-amber);
+}
+.cat-text-green {
+  color: var(--ts-cat-green);
+}
+.cat-text-purple {
+  color: var(--ts-cat-purple);
 }
 
 ::-webkit-scrollbar {
@@ -39,14 +147,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #222222;
+  background: var(--ts-bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3d3d3d;
+  background: var(--ts-border);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #525252;
+  background: var(--ts-border-strong);
 }

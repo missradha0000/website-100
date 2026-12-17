@@ -143,20 +143,20 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
     >
       {/* Header Row */}
       <div className="mb-3 flex items-center justify-between gap-4">
-        <span className="text-sm font-medium text-[#A5B4FC]">Sponsored</span>
+        <span className="text-sm font-medium text-[var(--ts-accent-soft)]">Sponsored</span>
         <button
           type="button"
           onClick={() => onAdvertiseClick()}
-          className="inline-flex cursor-pointer items-center gap-1 text-sm font-medium text-[#B3B3B3] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1]"
+          className="inline-flex cursor-pointer items-center gap-1 text-sm font-medium text-[var(--ts-text-secondary)] transition-colors hover:text-[var(--ts-text-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ts-accent)]"
         >
           <span>Advertise here</span>
-          <ArrowUpRight className="h-3.5 w-3.5 text-[#A5B4FC]" aria-hidden="true" />
+          <ArrowUpRight className="h-3.5 w-3.5 text-[var(--ts-accent-soft)]" aria-hidden="true" />
         </button>
       </div>
 
       {/* Tall 10-Slot Poster Carousel Track (4 side-by-side desktop, 1 mobile) */}
       <div
-        className="relative overflow-hidden border border-[#3D3D3D] bg-[#2A2A2A]"
+        className="relative overflow-hidden border border-[var(--ts-border)] bg-[var(--ts-bg-surface)]"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -168,7 +168,7 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
         >
           {SPONSOR_BANNERS.map((banner, idx) => {
             const borderRight =
-              idx < totalSlots - 1 ? 'border-r border-[#3D3D3D]' : '';
+              idx < totalSlots - 1 ? 'border-r border-[var(--ts-border)]' : '';
 
             // Open / Bookable "Your logo here" Poster Slot (slotNumber kept internal for booking)
             if (banner.isAvailable) {
@@ -181,15 +181,15 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
                     flex: `0 0 ${100 / visibleCount}%`,
                     maxWidth: `${100 / visibleCount}%`,
                   }}
-                  className={`group flex min-h-[168px] min-w-0 cursor-pointer flex-col items-center justify-center bg-[#2A2A2A] px-5 py-6 text-center transition-colors duration-150 hover:bg-[#323232] focus-visible:bg-[#323232] focus-visible:outline-none ${borderRight}`}
+                  className={`group flex min-h-[168px] min-w-0 cursor-pointer flex-col items-center justify-center bg-[var(--ts-bg-surface)] px-5 py-6 text-center transition-colors duration-150 hover:bg-[var(--ts-bg-surface-hover)] focus-visible:bg-[var(--ts-bg-surface-hover)] focus-visible:outline-none ${borderRight}`}
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-dashed border-[#4D4D4D] bg-[#222222] text-[#A3A3A3] transition-colors group-hover:border-[#A5B4FC] group-hover:text-[#A5B4FC]">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-dashed border-[var(--ts-border-strong)] bg-[var(--ts-bg-canvas)] text-[var(--ts-text-muted)] transition-colors group-hover:border-[var(--ts-accent)] group-hover:text-[var(--ts-accent-soft)]">
                     <Plus className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <span className="mt-3 font-display text-sm font-semibold text-white transition-colors group-hover:text-[#A5B4FC]">
+                  <span className="mt-3 font-display text-sm font-semibold text-[var(--ts-text-heading)] transition-colors group-hover:text-[var(--ts-accent-soft)]">
                     Your logo here
                   </span>
-                  <span className="mt-1 text-xs text-[#A3A3A3]">
+                  <span className="mt-1 text-xs text-[var(--ts-text-muted)]">
                     Advertise here
                   </span>
                 </button>
@@ -207,9 +207,9 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
                   flex: `0 0 ${100 / visibleCount}%`,
                   maxWidth: `${100 / visibleCount}%`,
                 }}
-                className={`group relative flex min-h-[168px] min-w-0 flex-col justify-between overflow-hidden bg-[#2A2A2A] ${
+                className={`group relative flex min-h-[168px] min-w-0 flex-col justify-between overflow-hidden bg-[var(--ts-bg-surface)] ${
                   banner.posterImage ? 'p-0' : 'p-5'
-                } transition-colors duration-150 hover:bg-[#323232] focus-visible:bg-[#323232] focus-visible:outline-none ${borderRight}`}
+                } transition-colors duration-150 hover:bg-[var(--ts-bg-surface-hover)] focus-visible:bg-[var(--ts-bg-surface-hover)] focus-visible:outline-none ${borderRight}`}
               >
                 {banner.posterImage ? (
                   <img
@@ -221,22 +221,22 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
                 ) : (
                   <>
                     <div className="flex items-start justify-between gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#222222]">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-canvas)]">
                         <SponsorGlyph banner={banner} />
                       </span>
-                      <ArrowUpRight className="h-4 w-4 text-[#7D7D7D] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#A5B4FC]" />
+                      <ArrowUpRight className="h-4 w-4 text-[var(--ts-text-faint)] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ts-accent-soft)]" />
                     </div>
 
                     <div className="mt-4">
-                      <p className="truncate font-display text-base font-bold text-white transition-colors group-hover:text-[#A5B4FC]">
+                      <p className="truncate font-display text-base font-bold text-[var(--ts-text-heading)] transition-colors group-hover:text-[var(--ts-accent-soft)]">
                         {banner.title}
                       </p>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#A3A3A3]">
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--ts-text-muted)]">
                         {banner.tagline}
                       </p>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between pt-2 text-xs font-medium text-[#A5B4FC]">
+                    <div className="mt-3 flex items-center justify-between pt-2 text-xs font-medium text-[var(--ts-accent-soft)]">
                       <span>{banner.ctaLabel ?? 'Visit Partner'}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
@@ -267,8 +267,8 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
                 onClick={() => setCurrentPage(pageIdx)}
                 className={`h-1.5 cursor-pointer rounded-full transition-all duration-200 ${
                   isCurrent
-                    ? 'w-6 bg-[#6366F1]'
-                    : 'w-1.5 bg-[#3D3D3D] hover:bg-[#525252]'
+                    ? 'w-6 bg-[var(--ts-accent)]'
+                    : 'w-1.5 bg-[var(--ts-border)] hover:bg-[var(--ts-border-strong)]'
                 }`}
               />
             );
@@ -276,7 +276,7 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="mr-2 font-mono text-[11px] tabular-nums text-[#888888]">
+          <span className="mr-2 font-mono text-[11px] tabular-nums text-[var(--ts-text-faint)]">
             {activeIndex + 1}–{Math.min(activeIndex + visibleCount, totalSlots)} /{' '}
             {totalSlots}
           </span>
@@ -284,7 +284,7 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
             type="button"
             onClick={goPrev}
             aria-label="Previous sponsor"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:bg-[#323232] hover:text-white"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -292,7 +292,7 @@ export function SponsoredBanner({ onAdvertiseClick }: SponsoredBannerProps) {
             type="button"
             onClick={goNext}
             aria-label="Next sponsor"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:bg-[#323232] hover:text-white"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

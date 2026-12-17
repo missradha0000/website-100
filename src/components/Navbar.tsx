@@ -79,13 +79,13 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#343434] bg-[#222222]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--ts-border-soft)] bg-[var(--ts-bg-chrome)]">
       <div className="mx-auto flex h-16 w-full max-w-[1680px] items-center justify-between gap-6 px-3 sm:px-6 lg:px-8">
         {/* Zone 1: Official Brand Logo */}
         <button
           type="button"
           onClick={() => handleLinkClick('home')}
-          className="cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6366F1]"
+          className="cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ts-accent)]"
           aria-label="Tveezal Sutra Home"
         >
           <BrandLogo />
@@ -103,15 +103,17 @@ export function Navbar({
                 key={link.id}
                 type="button"
                 onClick={() => handleLinkClick(link.id)}
-                className={`relative shrink-0 cursor-pointer whitespace-nowrap px-1 py-1.5 text-[15px] font-medium tracking-wide transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6366F1] ${
-                  isActive ? 'text-white' : 'text-[#B3B3B3] hover:text-white'
+                className={`relative shrink-0 cursor-pointer whitespace-nowrap px-1 py-1.5 text-[15px] font-medium tracking-wide transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ts-accent)] ${
+                  isActive
+                    ? 'text-[var(--ts-text-heading)]'
+                    : 'text-[var(--ts-text-secondary)] hover:text-[var(--ts-text-heading)]'
                 }`}
               >
                 {link.label}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#6366F1]"
+                    className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[var(--ts-accent)]"
                   />
                 )}
               </button>
@@ -126,16 +128,16 @@ export function Navbar({
             aria-expanded={drawerOpen}
             aria-controls="all-tools-mega-drawer"
             onClick={() => setDrawerOpen((prev) => !prev)}
-            className={`group inline-flex shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366F1] ${
+            className={`group inline-flex shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ts-accent)] ${
               drawerOpen
-                ? 'border-[#6366F1] bg-[#2F2F36] text-white shadow-[0_0_0_2px_rgba(99,102,241,0.28)]'
-                : 'border-[#444444] bg-[#2A2A2A] text-white hover:border-[#6366F1]/80 hover:bg-[#323232]'
+                ? 'border-[var(--ts-accent)] bg-[var(--ts-bg-surface-hover)] text-[var(--ts-text-heading)]'
+                : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-heading)] hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)]'
             }`}
           >
             {/* 2x2 Category Color Mosaic Icon */}
             <span
               aria-hidden="true"
-              className="grid grid-cols-2 gap-[3px] rounded-md bg-[#222222] p-1.5 ring-1 ring-[#3D3D3D]"
+              className="grid grid-cols-2 gap-[3px] rounded-md bg-[var(--ts-bg-canvas)] p-1.5 ring-1 ring-[var(--ts-border)]"
             >
               <span className="h-1.5 w-1.5 rounded-[2px] bg-[#E53935]" />
               <span className="h-1.5 w-1.5 rounded-[2px] bg-[#F5B400]" />
@@ -146,8 +148,8 @@ export function Navbar({
             <span className="font-display tracking-tight">Explore Tools</span>
 
             <ChevronDown
-              className={`h-4 w-4 text-[#A3A3A3] transition-transform duration-200 group-hover:text-white ${
-                drawerOpen ? 'rotate-180 text-white' : 'rotate-0'
+              className={`h-4 w-4 text-[var(--ts-text-muted)] transition-transform duration-200 group-hover:text-[var(--ts-text-heading)] ${
+                drawerOpen ? 'rotate-180 text-[var(--ts-text-heading)]' : 'rotate-0'
               }`}
               aria-hidden="true"
             />
@@ -163,7 +165,7 @@ export function Navbar({
               setMobileOpen(false);
               setDrawerOpen((prev) => !prev);
             }}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#6366F1] px-3 text-xs font-semibold text-white hover:bg-[#4F46E5]"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--ts-accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--ts-accent-hover)]"
           >
             <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
             <span>All Tools</span>
@@ -181,7 +183,7 @@ export function Navbar({
               setDrawerOpen(false);
               setMobileOpen((prev) => !prev);
             }}
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:bg-[#323232] hover:text-white"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
           >
@@ -196,14 +198,14 @@ export function Navbar({
           <div
             aria-hidden="true"
             onClick={() => setDrawerOpen(false)}
-            className="fixed inset-x-0 bottom-0 top-16 z-30 bg-black/65 backdrop-blur-[2px]"
+            className="fixed inset-x-0 bottom-0 top-16 z-30 bg-black/55 backdrop-blur-[2px]"
           />
 
           <div
             id="all-tools-mega-drawer"
             role="dialog"
             aria-label="All Tools Menu"
-            className="absolute inset-x-0 top-16 z-40 border-b border-[#3D3D3D] bg-[#222222] shadow-2xl"
+            className="absolute inset-x-0 top-16 z-40 border-b border-[var(--ts-border)] bg-[var(--ts-bg-chrome)] shadow-2xl"
           >
             <div className="mx-auto w-full max-w-[1680px] px-3 py-6 sm:px-6 lg:px-8">
               <div className="max-h-[70vh] overflow-y-auto pr-1">
@@ -214,14 +216,14 @@ export function Navbar({
                 />
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#343434] pt-4 text-xs">
-                <span className="text-[#A3A3A3]">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ts-border-soft)] pt-4 text-xs">
+                <span className="text-[var(--ts-text-muted)]">
                   100% client-side browser tools · Zero login · Free forever
                 </span>
                 <button
                   type="button"
                   onClick={() => handleDrawerCategorySelect('All')}
-                  className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#A5B4FC] transition-colors hover:text-white"
+                  className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[var(--ts-accent-soft)] transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   <span>Explore All Tools</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -232,24 +234,24 @@ export function Navbar({
         </>
       )}
 
-      {/* Mobile 3-Line Full Navigation Menu Drawer (All Pages + Categories + Legal + Bottom Social Icons) */}
+      {/* Mobile 3-Line Full Navigation Menu Drawer */}
       {mobileOpen && (
         <>
           <div
             aria-hidden="true"
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-x-0 bottom-0 top-16 z-30 bg-black/65 backdrop-blur-[2px] md:hidden"
+            className="fixed inset-x-0 bottom-0 top-16 z-30 bg-black/55 backdrop-blur-[2px] md:hidden"
           />
 
           <div
             role="dialog"
             aria-label="Mobile menu"
-            className="absolute inset-x-0 top-16 z-40 flex max-h-[calc(100vh-4rem)] flex-col overflow-y-auto border-b border-[#3D3D3D] bg-[#222222] shadow-2xl md:hidden"
+            className="absolute inset-x-0 top-16 z-40 flex max-h-[calc(100vh-4rem)] flex-col overflow-y-auto border-b border-[var(--ts-border)] bg-[var(--ts-bg-chrome)] shadow-2xl md:hidden"
           >
             <div className="flex-1 space-y-6 px-4 py-5">
               {/* Section 1: Main Pages */}
               <div>
-                <p className="mb-2 px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#888888]">
+                <p className="mb-2 px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--ts-text-faint)]">
                   Pages
                 </p>
                 <nav className="grid grid-cols-2 gap-1.5" aria-label="Mobile pages">
@@ -262,8 +264,8 @@ export function Navbar({
                         onClick={() => handleLinkClick(link.id)}
                         className={`flex h-10 cursor-pointer items-center rounded-lg px-3 text-left text-sm font-medium transition-colors ${
                           isActive
-                            ? 'bg-[#6366F1] text-white'
-                            : 'bg-[#2A2A2A] text-[#D4D4D4] hover:bg-[#323232] hover:text-white'
+                            ? 'bg-[var(--ts-accent)] text-white'
+                            : 'bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]'
                         }`}
                       >
                         {link.label}
@@ -276,7 +278,7 @@ export function Navbar({
                       closeAllMenus();
                       onOpenContact();
                     }}
-                    className="flex h-10 cursor-pointer items-center rounded-lg bg-[#2A2A2A] px-3 text-left text-sm font-medium text-[#D4D4D4] transition-colors hover:bg-[#323232] hover:text-white"
+                    className="flex h-10 cursor-pointer items-center rounded-lg bg-[var(--ts-bg-surface)] px-3 text-left text-sm font-medium text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
                   >
                     Contact Us
                   </button>
@@ -286,7 +288,7 @@ export function Navbar({
                       closeAllMenus();
                       onOpenFaq();
                     }}
-                    className="flex h-10 cursor-pointer items-center rounded-lg bg-[#2A2A2A] px-3 text-left text-sm font-medium text-[#D4D4D4] transition-colors hover:bg-[#323232] hover:text-white"
+                    className="flex h-10 cursor-pointer items-center rounded-lg bg-[var(--ts-bg-surface)] px-3 text-left text-sm font-medium text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
                   >
                     FAQ
                   </button>
@@ -295,17 +297,17 @@ export function Navbar({
 
               {/* Section 2: Tool Categories */}
               <div>
-                <p className="mb-2 px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#888888]">
+                <p className="mb-2 px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--ts-text-faint)]">
                   Categories
                 </p>
                 <div className="space-y-1">
                   <button
                     type="button"
                     onClick={() => handleDrawerCategorySelect('All')}
-                    className="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg bg-[#2A2A2A] px-3 text-left text-sm font-medium text-white transition-colors hover:bg-[#323232]"
+                    className="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg bg-[var(--ts-bg-surface)] px-3 text-left text-sm font-medium text-[var(--ts-text-heading)] transition-colors hover:bg-[var(--ts-bg-surface-hover)]"
                   >
                     <span>All Tools</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#A5B4FC]" aria-hidden="true" />
+                    <ArrowRight className="h-3.5 w-3.5 text-[var(--ts-accent-soft)]" aria-hidden="true" />
                   </button>
 
                   {MAIN_CATEGORIES.map((cat) => (
@@ -313,7 +315,7 @@ export function Navbar({
                       key={cat.name}
                       type="button"
                       onClick={() => handleDrawerCategorySelect(cat.name)}
-                      className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium text-[#D4D4D4] transition-colors hover:bg-[#2A2A2A] hover:text-white"
+                      className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface)] hover:text-[var(--ts-text-heading)]"
                     >
                       <span
                         className={`h-2.5 w-2.5 shrink-0 rounded-[3px] ${cat.dotBgClass}`}
@@ -327,7 +329,7 @@ export function Navbar({
 
               {/* Section 3: Legal Pages */}
               <div>
-                <p className="mb-2 px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#888888]">
+                <p className="mb-2 px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--ts-text-faint)]">
                   Legal
                 </p>
                 <div className="space-y-1">
@@ -337,7 +339,7 @@ export function Navbar({
                       closeAllMenus();
                       onOpenLegal('licensing');
                     }}
-                    className="flex h-9 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-[#D4D4D4] transition-colors hover:bg-[#2A2A2A] hover:text-white"
+                    className="flex h-9 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface)] hover:text-[var(--ts-text-heading)]"
                   >
                     Licensing
                   </button>
@@ -347,7 +349,7 @@ export function Navbar({
                       closeAllMenus();
                       onOpenLegal('terms');
                     }}
-                    className="flex h-9 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-[#D4D4D4] transition-colors hover:bg-[#2A2A2A] hover:text-white"
+                    className="flex h-9 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface)] hover:text-[var(--ts-text-heading)]"
                   >
                     Terms and Conditions
                   </button>
@@ -357,7 +359,7 @@ export function Navbar({
                       closeAllMenus();
                       onOpenLegal('privacy');
                     }}
-                    className="flex h-9 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-[#D4D4D4] transition-colors hover:bg-[#2A2A2A] hover:text-white"
+                    className="flex h-9 w-full cursor-pointer items-center rounded-lg px-3 text-left text-xs font-medium text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface)] hover:text-[var(--ts-text-heading)]"
                   >
                     Privacy Policy
                   </button>
@@ -365,7 +367,7 @@ export function Navbar({
                     href="https://github.com/tveezal-sutra"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-9 w-full items-center rounded-lg px-3 text-left text-xs font-medium text-[#D4D4D4] transition-colors hover:bg-[#2A2A2A] hover:text-white"
+                    className="flex h-9 w-full items-center rounded-lg px-3 text-left text-xs font-medium text-[var(--ts-text-primary)] transition-colors hover:bg-[var(--ts-bg-surface)] hover:text-[var(--ts-text-heading)]"
                   >
                     Public Source Code (GitHub)
                   </a>
@@ -374,9 +376,9 @@ export function Navbar({
             </div>
 
             {/* Bottom Pinned Social Media Icons */}
-            <div className="border-t border-[#343434] bg-[#1E1E1E] px-4 py-4">
+            <div className="border-t border-[var(--ts-border-soft)] bg-[var(--ts-bg-subtle)] px-4 py-4">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-[#A3A3A3]">
+                <span className="text-xs font-semibold text-[var(--ts-text-muted)]">
                   Follow Us
                 </span>
                 <div className="flex items-center gap-2">
@@ -385,7 +387,7 @@ export function Navbar({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Instagram"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#A5B4FC] hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:border-[var(--ts-accent)] hover:text-[var(--ts-text-heading)]"
                   >
                     <Instagram className="h-4 w-4" aria-hidden="true" />
                   </a>
@@ -394,7 +396,7 @@ export function Navbar({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="GitHub"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#A5B4FC] hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:border-[var(--ts-accent)] hover:text-[var(--ts-text-heading)]"
                   >
                     <Github className="h-4 w-4" aria-hidden="true" />
                   </a>
@@ -403,7 +405,7 @@ export function Navbar({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="X"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#A5B4FC] hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:border-[var(--ts-accent)] hover:text-[var(--ts-text-heading)]"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -418,7 +420,7 @@ export function Navbar({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="YouTube"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#A5B4FC] hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:border-[var(--ts-accent)] hover:text-[var(--ts-text-heading)]"
                   >
                     <Youtube className="h-4 w-4" aria-hidden="true" />
                   </a>

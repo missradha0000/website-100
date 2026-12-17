@@ -3,6 +3,7 @@ import { BrandLogo } from './BrandLogo';
 import { MAIN_CATEGORIES, type MainCategory } from '../data/toolsCatalog';
 import { type NavSection } from './Navbar';
 import { LanguageSelector } from './LanguageSelector';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 export type LegalDocType = 'licensing' | 'terms' | 'privacy';
 
@@ -22,7 +23,7 @@ export function Footer({
   onOpenLegal,
 }: FooterProps) {
   return (
-    <footer className="border-t border-[#343434] bg-[#222222]">
+    <footer className="border-t border-[var(--ts-border-soft)] bg-[var(--ts-bg-footer)]">
       <div className="mx-auto w-full max-w-[1680px] px-3 pb-10 pt-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Left Brand Column */}
@@ -30,18 +31,18 @@ export function Footer({
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6366F1]"
+              className="cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ts-accent)]"
             >
               <BrandLogo size="sm" />
             </button>
-            <p className="mt-3.5 max-w-xs text-xs leading-relaxed text-[#A3A3A3]">
+            <p className="mt-3.5 max-w-xs text-xs leading-relaxed text-[var(--ts-text-muted)]">
               Privacy-first browser toolkit for PDF, Image, Text &amp; Viral, QR
               &amp; Barcode, and Daily Utility workflows—processed locally on your
               device.
             </p>
-            <div className="mt-5 space-y-1 text-xs text-[#888888]">
+            <div className="mt-5 space-y-1 text-xs text-[var(--ts-text-faint)]">
               <p>© 2026 Tveezal Sutra. All rights reserved.</p>
-              <p className="font-mono text-[11px] text-[#A3A3A3]">
+              <p className="font-mono text-[11px] text-[var(--ts-text-muted)]">
                 Version 2.0.0
               </p>
             </div>
@@ -49,15 +50,15 @@ export function Footer({
 
           {/* Column 1: Company */}
           <div className="md:col-span-2">
-            <h3 className="font-display text-sm font-semibold text-white">
+            <h3 className="font-display text-sm font-semibold text-[var(--ts-text-heading)]">
               Company
             </h3>
-            <ul className="mt-3.5 space-y-2.5 text-xs text-[#A3A3A3]">
+            <ul className="mt-3.5 space-y-2.5 text-xs text-[var(--ts-text-muted)]">
               <li>
                 <button
                   type="button"
                   onClick={() => onNavigate('about')}
-                  className="cursor-pointer transition-colors hover:text-white"
+                  className="cursor-pointer transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   About Us
                 </button>
@@ -66,7 +67,7 @@ export function Footer({
                 <button
                   type="button"
                   onClick={onOpenContact}
-                  className="cursor-pointer transition-colors hover:text-white"
+                  className="cursor-pointer transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   Contact Us
                 </button>
@@ -75,7 +76,7 @@ export function Footer({
                 <button
                   type="button"
                   onClick={onOpenFaq}
-                  className="cursor-pointer transition-colors hover:text-white"
+                  className="cursor-pointer transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   FAQ
                 </button>
@@ -85,15 +86,15 @@ export function Footer({
 
           {/* Column 2: Tools */}
           <div className="md:col-span-2">
-            <h3 className="font-display text-sm font-semibold text-white">
+            <h3 className="font-display text-sm font-semibold text-[var(--ts-text-heading)]">
               Tools
             </h3>
-            <ul className="mt-3.5 space-y-2.5 text-xs text-[#A3A3A3]">
+            <ul className="mt-3.5 space-y-2.5 text-xs text-[var(--ts-text-muted)]">
               <li>
                 <button
                   type="button"
                   onClick={() => onSelectCategory('All')}
-                  className="cursor-pointer transition-colors hover:text-white"
+                  className="cursor-pointer transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   All Tools
                 </button>
@@ -103,7 +104,7 @@ export function Footer({
                   <button
                     type="button"
                     onClick={() => onSelectCategory(cat.name)}
-                    className="inline-flex cursor-pointer items-center gap-2 transition-colors hover:text-white"
+                    className="inline-flex cursor-pointer items-center gap-2 transition-colors hover:text-[var(--ts-text-heading)]"
                   >
                     <span
                       className={`h-2.5 w-2.5 shrink-0 rounded-[3px] ${cat.dotBgClass}`}
@@ -118,15 +119,15 @@ export function Footer({
 
           {/* Column 3: Legal */}
           <div className="md:col-span-2">
-            <h3 className="font-display text-sm font-semibold text-white">
+            <h3 className="font-display text-sm font-semibold text-[var(--ts-text-heading)]">
               Legal
             </h3>
-            <ul className="mt-3.5 space-y-2.5 text-xs text-[#A3A3A3]">
+            <ul className="mt-3.5 space-y-2.5 text-xs text-[var(--ts-text-muted)]">
               <li>
                 <button
                   type="button"
                   onClick={() => onOpenLegal('licensing')}
-                  className="cursor-pointer transition-colors hover:text-white"
+                  className="cursor-pointer transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   Licensing
                 </button>
@@ -135,7 +136,7 @@ export function Footer({
                 <button
                   type="button"
                   onClick={() => onOpenLegal('terms')}
-                  className="cursor-pointer transition-colors hover:text-white"
+                  className="cursor-pointer transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   Terms and Conditions
                 </button>
@@ -144,7 +145,7 @@ export function Footer({
                 <button
                   type="button"
                   onClick={() => onOpenLegal('privacy')}
-                  className="cursor-pointer transition-colors hover:text-white"
+                  className="cursor-pointer transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   Privacy Policy
                 </button>
@@ -154,7 +155,7 @@ export function Footer({
                   href="https://github.com/tveezal-sutra"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block transition-colors hover:text-white"
+                  className="inline-block transition-colors hover:text-[var(--ts-text-heading)]"
                 >
                   Public Source Code (GitHub)
                 </a>
@@ -164,10 +165,10 @@ export function Footer({
 
           {/* Column 4: Follow Us */}
           <div className="md:col-span-2">
-            <h3 className="font-display text-sm font-semibold text-white">
+            <h3 className="font-display text-sm font-semibold text-[var(--ts-text-heading)]">
               Follow Us
             </h3>
-            <p className="mt-3.5 text-xs leading-relaxed text-[#A3A3A3]">
+            <p className="mt-3.5 text-xs leading-relaxed text-[var(--ts-text-muted)]">
               Stay updated with new client-side tools and releases.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -176,7 +177,7 @@ export function Footer({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Follow Tveezal Sutra on Instagram"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#A5B4FC] hover:bg-[#323232] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
               >
                 <Instagram className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -185,7 +186,7 @@ export function Footer({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Tveezal Sutra on GitHub"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#A5B4FC] hover:bg-[#323232] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
               >
                 <Github className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -194,7 +195,7 @@ export function Footer({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Follow Tveezal Sutra on X"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#A5B4FC] hover:bg-[#323232] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -209,7 +210,7 @@ export function Footer({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Tveezal Sutra on YouTube"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] transition-colors hover:border-[#A5B4FC] hover:bg-[#323232] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] transition-colors hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]"
               >
                 <Youtube className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -217,18 +218,21 @@ export function Footer({
           </div>
         </div>
 
-        {/* Bottom Language Switcher Bar (All 25 Languages) */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#343434] pt-6">
+        {/* Bottom Theme & Language Switcher Bar (All 25 Languages) */}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--ts-border-soft)] pt-6">
           <div>
-            <p className="font-display text-xs font-semibold text-white">
-              Language
+            <p className="font-display text-xs font-semibold text-[var(--ts-text-heading)]">
+              Language &amp; Appearance
             </p>
-            <p className="mt-0.5 text-xs text-[#888888]">
-              Select Language
+            <p className="mt-0.5 text-xs text-[var(--ts-text-faint)]">
+              Select Language or Switch Theme
             </p>
           </div>
 
-          <LanguageSelector variant="footer" placement="up" align="right" />
+          <div className="flex flex-wrap items-center gap-3">
+            <ThemeSwitcher />
+            <LanguageSelector variant="footer" placement="up" align="right" />
+          </div>
         </div>
       </div>
     </footer>

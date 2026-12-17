@@ -469,7 +469,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           compact
         />
 
-        <div className="space-y-4 rounded-xl border border-[#3D3D3D] bg-[#222222] p-4 sm:p-5">
+        <div className="space-y-4 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-xs text-[#D4D4D4]">
@@ -477,7 +477,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                 <select
                   value={textFont}
                   onChange={(e) => setTextFont(e.target.value as DetectedFontFamily)}
-                  className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs text-white focus:border-[#6366F1] focus:outline-none"
+                  className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 text-xs text-white focus:border-[#6366F1] focus:outline-none"
                 >
                   <option value="helvetica">Helvetica (Sans)</option>
                   <option value="times">Times (Serif)</option>
@@ -490,7 +490,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                 <select
                   value={textSize}
                   onChange={(e) => setTextSize(Number(e.target.value))}
-                  className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 font-mono text-xs text-white focus:border-[#6366F1] focus:outline-none"
+                  className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 font-mono text-xs text-white focus:border-[#6366F1] focus:outline-none"
                 >
                   {[9, 10, 11, 12, 14, 16].map((sz) => (
                     <option key={sz} value={sz}>
@@ -505,7 +505,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                 <select
                   value={textPageSize}
                   onChange={(e) => setTextPageSize(e.target.value as 'a4' | 'letter')}
-                  className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs text-white focus:border-[#6366F1] focus:outline-none"
+                  className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 text-xs text-white focus:border-[#6366F1] focus:outline-none"
                 >
                   <option value="a4">A4</option>
                   <option value="letter">US Letter</option>
@@ -533,7 +533,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                 ? '# Heading\nWrite or paste your Markdown here...'
                 : 'Type or paste plain text here...'
             }
-            className="w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] p-4 font-mono text-sm leading-relaxed text-white placeholder-[#888888] focus:border-[#6366F1] focus:outline-none"
+            className="w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] p-4 font-mono text-sm leading-relaxed text-white placeholder-[#888888] focus:border-[#6366F1] focus:outline-none"
           />
 
           {error && <p className="text-xs text-red-400">{error}</p>}
@@ -612,7 +612,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             total pages
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 py-2 text-xs font-medium text-[#D4D4D4] hover:border-[#5A5A5A] hover:text-white">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-3 py-2 text-xs font-medium text-[#D4D4D4] hover:border-[#5A5A5A] hover:text-white">
               <Plus className="h-3.5 w-3.5 text-[#A5B4FC]" />
               <span>Add More PDFs</span>
               <input
@@ -631,7 +631,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             <button
               type="button"
               onClick={resetCurrentFile}
-              className="cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#222222] px-3 py-2 text-xs text-[#D4D4D4] hover:text-white"
+              className="cursor-pointer rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-3 py-2 text-xs text-[#D4D4D4] hover:text-white"
             >
               Clear All
             </button>
@@ -647,7 +647,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           </div>
         </div>
 
-        <div className="divide-y divide-[#3D3D3D] overflow-hidden rounded-xl border border-[#3D3D3D] bg-[#222222]">
+        <div className="divide-y divide-[#3D3D3D] overflow-hidden rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)]">
           {mergeQueue.map((item, idx) => (
             <div
               key={item.id}
@@ -675,7 +675,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                   aria-label="Move up"
                   disabled={idx === 0}
                   onClick={() => moveItem(idx, -1)}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white disabled:opacity-30"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--ts-border)] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white disabled:opacity-30"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -684,7 +684,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                   aria-label="Move down"
                   disabled={idx === mergeQueue.length - 1}
                   onClick={() => moveItem(idx, 1)}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white disabled:opacity-30"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--ts-border)] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white disabled:opacity-30"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
@@ -692,7 +692,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                   type="button"
                   aria-label="Remove file"
                   onClick={() => removeItem(item.id)}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:text-red-400"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--ts-border)] bg-[#2A2A2A] text-[#D4D4D4] hover:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -750,14 +750,14 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3D3D3D] bg-[#222222] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-4">
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-xs text-[#D4D4D4]">
               <span>Page Size</span>
               <select
                 value={imagePageSize}
                 onChange={(e) => setImagePageSize(e.target.value as ImagePageSize)}
-                className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs text-white focus:border-[#6366F1] focus:outline-none"
+                className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 text-xs text-white focus:border-[#6366F1] focus:outline-none"
               >
                 <option value="a4">A4 Portrait</option>
                 <option value="letter">US Letter</option>
@@ -770,7 +770,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               <select
                 value={imageMargin}
                 onChange={(e) => setImageMargin(Number(e.target.value))}
-                className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 font-mono text-xs text-white focus:border-[#6366F1] focus:outline-none"
+                className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 font-mono text-xs text-white focus:border-[#6366F1] focus:outline-none"
               >
                 <option value={0}>None (0 pt)</option>
                 <option value={24}>Standard (24 pt)</option>
@@ -780,7 +780,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 py-2 text-xs font-medium text-[#D4D4D4] hover:text-white">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 py-2 text-xs font-medium text-[#D4D4D4] hover:text-white">
               <Plus className="h-3.5 w-3.5 text-[#A5B4FC]" />
               <span>Add Images</span>
               <input
@@ -799,7 +799,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             <button
               type="button"
               onClick={resetCurrentFile}
-              className="cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 py-2 text-xs text-[#D4D4D4] hover:text-white"
+              className="cursor-pointer rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 py-2 text-xs text-[#D4D4D4] hover:text-white"
             >
               Clear
             </button>
@@ -819,7 +819,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           {imagePreviews.map((img, idx) => (
             <div
               key={img.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-[#3D3D3D] bg-[#222222]"
+              className="flex flex-col overflow-hidden rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)]"
             >
               <div className="relative aspect-[3/4] bg-[#1D1D1D] p-2">
                 <img
@@ -831,7 +831,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                   #{idx + 1}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-1 border-t border-[#3D3D3D] px-2.5 py-2">
+              <div className="flex items-center justify-between gap-1 border-t border-[var(--ts-border)] px-2.5 py-2">
                 <span className="truncate text-[11px] text-[#D4D4D4]">
                   {img.file.name}
                 </span>
@@ -904,7 +904,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3D3D3D] bg-[#222222] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] px-4 py-3">
           <div className="flex items-center gap-3 min-w-0">
             <FileText className="h-5 w-5 shrink-0 text-[#A5B4FC]" />
             <div className="min-w-0">
@@ -919,7 +919,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           <button
             type="button"
             onClick={resetCurrentFile}
-            className="cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 py-1.5 text-xs text-[#D4D4D4] hover:text-white"
+            className="cursor-pointer rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 py-1.5 text-xs text-[#D4D4D4] hover:text-white"
           >
             Change File
           </button>
@@ -955,7 +955,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               className={`cursor-pointer rounded-xl border p-4 text-left transition-colors ${
                 compressPreset === opt.id
                   ? 'border-[#6366F1] bg-[#6366F1]/15'
-                  : 'border-[#3D3D3D] bg-[#222222] hover:border-[#5A5A5A]'
+                  : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] hover:border-[#5A5A5A]'
               }`}
             >
               <p className="font-display text-sm font-semibold text-white">
@@ -966,7 +966,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3D3D3D] bg-[#222222] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-4">
           {compressStats ? (
             <div className="flex flex-wrap items-center gap-6">
               <div>
@@ -1003,7 +1003,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               type="button"
               disabled={busy}
               onClick={handleCompress}
-              className="cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-4 py-2 text-xs font-medium text-white hover:border-[#A5B4FC] disabled:opacity-50"
+              className="cursor-pointer rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-4 py-2 text-xs font-medium text-white hover:border-[#A5B4FC] disabled:opacity-50"
             >
               {busy ? 'Compressing…' : compressStats ? 'Re-run' : 'Compress PDF'}
             </button>
@@ -1047,7 +1047,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3D3D3D] bg-[#222222] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="truncate text-sm font-medium text-white max-w-[200px]">
               {activeFile.name}
@@ -1056,7 +1056,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               aria-label="Output image format"
               value={imgFormat}
               onChange={(e) => setImgFormat(e.target.value as 'png' | 'jpeg')}
-              className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs text-white"
+              className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 text-xs text-white"
             >
               <option value="png">PNG (Lossless)</option>
               <option value="jpeg">JPG (Compact)</option>
@@ -1065,7 +1065,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               aria-label="Render scale"
               value={imgScale}
               onChange={(e) => setImgScale(Number(e.target.value))}
-              className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 font-mono text-xs text-white"
+              className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 font-mono text-xs text-white"
             >
               <option value={1}>1x (72 DPI)</option>
               <option value={2}>2x (144 DPI)</option>
@@ -1076,7 +1076,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             <button
               type="button"
               onClick={resetCurrentFile}
-              className="cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 py-2 text-xs text-[#D4D4D4] hover:text-white"
+              className="cursor-pointer rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 py-2 text-xs text-[#D4D4D4] hover:text-white"
             >
               Change File
             </button>
@@ -1107,7 +1107,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                     }, idx * 180);
                   });
                 }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 py-1.5 text-xs font-medium text-white hover:border-[#A5B4FC]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 py-1.5 text-xs font-medium text-white hover:border-[#A5B4FC]"
               >
                 <Download className="h-3.5 w-3.5 text-[#A5B4FC]" />
                 <span>Download All</span>
@@ -1117,7 +1117,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               {renderedImages.map((img) => (
                 <div
                   key={img.pageNumber}
-                  className="overflow-hidden rounded-xl border border-[#3D3D3D] bg-[#222222]"
+                  className="overflow-hidden rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)]"
                 >
                   <div className="aspect-[3/4] bg-[#1D1D1D] p-3">
                     <img
@@ -1126,7 +1126,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                       className="h-full w-full object-contain"
                     />
                   </div>
-                  <div className="flex items-center justify-between border-t border-[#3D3D3D] px-3 py-2.5">
+                  <div className="flex items-center justify-between border-t border-[var(--ts-border)] px-3 py-2.5">
                     <span className="font-mono text-xs tabular-nums text-[#D4D4D4]">
                       Page {img.pageNumber}
                     </span>
@@ -1180,7 +1180,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
     return (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-4 rounded-xl border border-[#3D3D3D] bg-[#222222] p-5 lg:col-span-5">
+        <div className="space-y-4 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
             <span className="truncate text-sm font-medium text-white">
               {activeFile.name}
@@ -1200,7 +1200,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               type="text"
               value={wmText}
               onChange={(e) => setWmText(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-sm text-white focus:border-[#6366F1] focus:outline-none"
+              className="h-10 w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 text-sm text-white focus:border-[#6366F1] focus:outline-none"
             />
           </label>
 
@@ -1248,7 +1248,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             </label>
             <label className="block space-y-1.5">
               <span className="text-xs text-[#D4D4D4]">Color</span>
-              <div className="flex h-9 items-center gap-2 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5">
+              <div className="flex h-9 items-center gap-2 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5">
                 <input
                   type="color"
                   value={wmColor}
@@ -1274,7 +1274,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           {statusMessage && <p className="text-xs text-emerald-400">{statusMessage}</p>}
         </div>
 
-        <div className="flex items-center justify-center rounded-xl border border-[#3D3D3D] bg-[#1D1D1D] p-5 lg:col-span-7">
+        <div className="flex items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[#1D1D1D] p-5 lg:col-span-7">
           {thumbs[0] ? (
             <div className="relative inline-block max-h-[420px] overflow-hidden rounded shadow-xl ring-1 ring-white/10">
               <img
@@ -1339,7 +1339,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     ];
 
     return (
-      <div className="space-y-4 rounded-xl border border-[#3D3D3D] bg-[#222222] p-5">
+      <div className="space-y-4 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-medium text-white">{activeFile.name}</p>
           <button
@@ -1362,7 +1362,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                 className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                   pnPosition === pos.id
                     ? 'border-[#6366F1] bg-[#6366F1]/20 text-white'
-                    : 'border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white'
+                    : 'border-[var(--ts-border)] bg-[#2A2A2A] text-[#D4D4D4] hover:text-white'
                 }`}
               >
                 {pos.label}
@@ -1379,7 +1379,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               onChange={(e) =>
                 setPnFormat(e.target.value as 'number' | 'fraction' | 'full')
               }
-              className="h-10 w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-xs text-white"
+              className="h-10 w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 text-xs text-white"
             >
               <option value="number">1, 2, 3</option>
               <option value="fraction">1 / 10</option>
@@ -1394,7 +1394,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               min={1}
               value={pnStart}
               onChange={(e) => setPnStart(Math.max(1, Number(e.target.value)))}
-              className="h-10 w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 font-mono text-xs text-white"
+              className="h-10 w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 font-mono text-xs text-white"
             />
           </label>
 
@@ -1406,7 +1406,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               max={24}
               value={pnSize}
               onChange={(e) => setPnSize(Math.max(8, Number(e.target.value)))}
-              className="h-10 w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 font-mono text-xs text-white"
+              className="h-10 w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 font-mono text-xs text-white"
             />
           </label>
         </div>
@@ -1462,7 +1462,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
     };
 
     return (
-      <div className="space-y-4 rounded-xl border border-[#3D3D3D] bg-[#222222] p-5">
+      <div className="space-y-4 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-5">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-white">{activeFile.name}</span>
           <button
@@ -1482,7 +1482,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               value={hfHeader}
               onChange={(e) => setHfHeader(e.target.value)}
               placeholder="e.g., Confidential Report"
-              className="h-10 w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-sm text-white focus:border-[#6366F1] focus:outline-none"
+              className="h-10 w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 text-sm text-white focus:border-[#6366F1] focus:outline-none"
             />
           </label>
 
@@ -1495,7 +1495,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               value={hfFooter}
               onChange={(e) => setHfFooter(e.target.value)}
               placeholder="e.g., Page {page} of {total}"
-              className="h-10 w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-sm text-white focus:border-[#6366F1] focus:outline-none"
+              className="h-10 w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 text-sm text-white focus:border-[#6366F1] focus:outline-none"
             />
           </label>
         </div>
@@ -1508,7 +1508,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               onChange={(e) =>
                 setHfAlign(e.target.value as 'left' | 'center' | 'right')
               }
-              className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-xs text-white"
+              className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 text-xs text-white"
             >
               <option value="left">Align Left</option>
               <option value="center">Align Center</option>
@@ -1518,7 +1518,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               aria-label="Font size"
               value={hfSize}
               onChange={(e) => setHfSize(Number(e.target.value))}
-              className="h-9 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 font-mono text-xs text-white"
+              className="h-9 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 font-mono text-xs text-white"
             >
               {[8, 9, 10, 11, 12, 14].map((s) => (
                 <option key={s} value={s}>
@@ -1575,7 +1575,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
     return (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-4 rounded-xl border border-[#3D3D3D] bg-[#222222] p-5 lg:col-span-5">
+        <div className="space-y-4 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
             <span className="truncate text-sm font-medium text-white">
               {activeFile.name}
@@ -1589,7 +1589,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
             </button>
           </div>
 
-          <div className="flex gap-1 rounded-lg bg-[#2A2A2A] p-1 border border-[#3D3D3D]">
+          <div className="flex gap-1 rounded-lg bg-[#2A2A2A] p-1 border border-[var(--ts-border)]">
             <button
               type="button"
               onClick={() => setSigMode('draw')}
@@ -1649,7 +1649,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                 type="text"
                 value={typedSig}
                 onChange={(e) => setTypedSig(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 text-sm text-white focus:border-[#6366F1] focus:outline-none"
+                className="h-10 w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 text-sm text-white focus:border-[#6366F1] focus:outline-none"
               />
             </label>
           )}
@@ -1657,7 +1657,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1.5">
               <span className="text-xs text-[#D4D4D4]">Ink Color</span>
-              <div className="flex h-9 items-center gap-2 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5">
+              <div className="flex h-9 items-center gap-2 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5">
                 <input
                   type="color"
                   value={sigColor}
@@ -1690,7 +1690,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               <select
                 value={sigPageIndex}
                 onChange={(e) => setSigPageIndex(Number(e.target.value))}
-                className="h-9 w-full rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 text-xs text-white"
+                className="h-9 w-full rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 text-xs text-white"
               >
                 {thumbs.map((_, idx) => (
                   <option key={idx} value={idx}>
@@ -1715,7 +1715,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           {statusMessage && <p className="text-xs text-emerald-400">{statusMessage}</p>}
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-xl border border-[#3D3D3D] bg-[#1D1D1D] p-5 lg:col-span-7">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[#1D1D1D] p-5 lg:col-span-7">
           <p className="mb-3 text-xs text-[#A3A3A3]">
             Click anywhere on the page preview to position your signature.
           </p>
@@ -1906,7 +1906,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
   return (
     <div className="space-y-4">
       {/* Action Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3D3D3D] bg-[#222222] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2.5">
             <FileText className="h-4 w-4 text-[#A5B4FC]" />
@@ -1920,7 +1920,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
           {tool.id === 'split-pdf' && (
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] p-0.5">
+              <div className="flex rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] p-0.5">
                 <button
                   type="button"
                   onClick={() => setSplitMode('range')}
@@ -1951,7 +1951,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                   onChange={(e) => handleRangeChange(e.target.value)}
                   placeholder="e.g., 1-2, 4"
                   aria-label="Page range"
-                  className="h-8 w-36 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 font-mono text-xs text-white focus:border-[#6366F1] focus:outline-none"
+                  className="h-8 w-36 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 font-mono text-xs text-white focus:border-[#6366F1] focus:outline-none"
                 />
               )}
             </div>
@@ -1962,7 +1962,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               <button
                 type="button"
                 onClick={() => rotateAll(-90)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 py-1.5 text-xs text-[#D4D4D4] hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 py-1.5 text-xs text-[#D4D4D4] hover:text-white"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>All Left</span>
@@ -1970,7 +1970,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               <button
                 type="button"
                 onClick={() => rotateAll(90)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 py-1.5 text-xs text-[#D4D4D4] hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 py-1.5 text-xs text-[#D4D4D4] hover:text-white"
               >
                 <RotateCw className="h-3.5 w-3.5" />
                 <span>All Right</span>
@@ -1983,7 +1983,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
               <button
                 type="button"
                 onClick={() => setSelectedPages(new Set(thumbs.map((t) => t.sourceIndex)))}
-                className="cursor-pointer rounded-md border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 py-1 text-xs text-[#D4D4D4] hover:text-white"
+                className="cursor-pointer rounded-md border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 py-1 text-xs text-[#D4D4D4] hover:text-white"
               >
                 All
               </button>
@@ -1994,7 +1994,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                     new Set(thumbs.filter((_, i) => i % 2 === 0).map((t) => t.sourceIndex))
                   )
                 }
-                className="cursor-pointer rounded-md border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 py-1 text-xs text-[#D4D4D4] hover:text-white"
+                className="cursor-pointer rounded-md border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 py-1 text-xs text-[#D4D4D4] hover:text-white"
               >
                 Odd
               </button>
@@ -2005,14 +2005,14 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                     new Set(thumbs.filter((_, i) => i % 2 === 1).map((t) => t.sourceIndex))
                   )
                 }
-                className="cursor-pointer rounded-md border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 py-1 text-xs text-[#D4D4D4] hover:text-white"
+                className="cursor-pointer rounded-md border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 py-1 text-xs text-[#D4D4D4] hover:text-white"
               >
                 Even
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedPages(new Set())}
-                className="cursor-pointer rounded-md border border-[#3D3D3D] bg-[#2A2A2A] px-2.5 py-1 text-xs text-[#D4D4D4] hover:text-white"
+                className="cursor-pointer rounded-md border border-[var(--ts-border)] bg-[#2A2A2A] px-2.5 py-1 text-xs text-[#D4D4D4] hover:text-white"
               >
                 Clear
               </button>
@@ -2024,7 +2024,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
           <button
             type="button"
             onClick={resetCurrentFile}
-            className="cursor-pointer rounded-lg border border-[#3D3D3D] bg-[#2A2A2A] px-3 py-2 text-xs text-[#D4D4D4] hover:text-white"
+            className="cursor-pointer rounded-lg border border-[var(--ts-border)] bg-[#2A2A2A] px-3 py-2 text-xs text-[#D4D4D4] hover:text-white"
           >
             Change File
           </button>
@@ -2042,7 +2042,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
 
       {/* Thumbnail Grid */}
       {loadingThumbs ? (
-        <div className="flex min-h-[200px] items-center justify-center rounded-xl border border-[#3D3D3D] bg-[#222222] text-sm text-[#D4D4D4]">
+        <div className="flex min-h-[200px] items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface-alt)] text-sm text-[#D4D4D4]">
           Rendering PDF page previews locally…
         </div>
       ) : (
@@ -2063,14 +2063,14 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                     togglePageSelection(item.sourceIndex);
                   }
                 }}
-                className={`group flex flex-col overflow-hidden rounded-xl border bg-[#222222] transition-colors ${
+                className={`group flex flex-col overflow-hidden rounded-xl border bg-[var(--ts-bg-surface-alt)] transition-colors ${
                   isSelectable ? 'cursor-pointer' : ''
                 } ${
                   isMarkedDelete
                     ? 'border-red-500/70 bg-red-500/5'
                     : isSelected
                       ? 'border-[#6366F1] bg-[#6366F1]/15'
-                      : 'border-[#3D3D3D] hover:border-[#5A5A5A]'
+                      : 'border-[var(--ts-border)] hover:border-[#5A5A5A]'
                 }`}
               >
                 <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-[#1D1D1D] p-3">
@@ -2105,7 +2105,7 @@ export function ToolWorkspace({ tool: rawTool }: ToolWorkspaceProps) {
                 </div>
 
                 {(tool.id === 'rotate-pdf' || tool.id === 'organize-pages') && (
-                  <div className="flex items-center justify-between gap-1 border-t border-[#3D3D3D] px-2 py-2">
+                  <div className="flex items-center justify-between gap-1 border-t border-[var(--ts-border)] px-2 py-2">
                     <span className="font-mono text-[11px] tabular-nums text-[#A3A3A3]">
                       {item.rotationDelta}°
                     </span>

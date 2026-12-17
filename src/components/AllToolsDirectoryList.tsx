@@ -13,8 +13,8 @@ interface FiveColumnToolsListProps {
 }
 
 /**
- * Shared 5-column 100-tool directory list used by both:
- * 1) The top Navbar "All 100 Tools" mega-drawer
+ * Shared 6-column tool directory list used by both:
+ * 1) The top Navbar "Explore Tools" mega-drawer
  * 2) The always-open pre-footer directory shown on every page
  */
 export function FiveColumnToolsList({
@@ -29,7 +29,7 @@ export function FiveColumnToolsList({
         return (
           <div key={cat.name} className="min-w-0">
             {/* Category Column Header */}
-            <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#343434] pb-2.5">
+            <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--ts-border-soft)] pb-2.5">
               {onSelectCategory ? (
                 <button
                   type="button"
@@ -54,7 +54,7 @@ export function FiveColumnToolsList({
                   <button
                     type="button"
                     onClick={() => onSelectTool(tool.slug)}
-                    className="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors duration-150 hover:bg-[#323232] focus-visible:outline-2 focus-visible:outline-[#6366F1]"
+                    className="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors duration-150 hover:bg-[var(--ts-bg-surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--ts-accent)]"
                   >
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${cat.solidIconBoxClass}`}
@@ -63,7 +63,7 @@ export function FiveColumnToolsList({
                     </span>
                     <span
                       data-no-translate="true"
-                      className="truncate text-xs font-medium text-[#D4D4D4] transition-colors group-hover:text-white"
+                      className="truncate text-xs font-medium text-[var(--ts-text-primary)] transition-colors group-hover:text-[var(--ts-text-heading)]"
                     >
                       {tool.name}
                     </span>
@@ -84,7 +84,7 @@ interface AllToolsPreFooterProps {
 }
 
 /**
- * Always-open 100-tool directory rendered directly above the Footer on every page.
+ * Always-open tool directory rendered directly above the Footer on every page.
  */
 export function AllToolsPreFooter({
   onSelectTool,
@@ -93,15 +93,15 @@ export function AllToolsPreFooter({
   return (
     <section
       aria-label="All Browser Tools Directory"
-      className="border-t border-[#343434] bg-[#222222]"
+      className="border-t border-[var(--ts-border-soft)] bg-[var(--ts-bg-canvas)]"
     >
       <div className="mx-auto w-full max-w-[1680px] px-3 py-14 sm:px-6 lg:px-8">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--ts-text-heading)] sm:text-3xl">
               All Browser Tools
             </h2>
-            <p className="mt-1.5 text-sm text-[#A3A3A3]">
+            <p className="mt-1.5 text-sm text-[var(--ts-text-muted)]">
               Jump straight into any utility across our 6 color-coded suites.
             </p>
           </div>
@@ -109,7 +109,7 @@ export function AllToolsPreFooter({
           <button
             type="button"
             onClick={() => onSelectCategory('All')}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[#A5B4FC] transition-colors hover:text-white"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[var(--ts-accent-soft)] transition-colors hover:text-[var(--ts-text-heading)]"
           >
             <span>Open Full Category View</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

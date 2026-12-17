@@ -84,22 +84,22 @@ export function LanguageSelector({
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-label={`${t.selectLanguage}: ${language.nativeName}`}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
             open
-              ? 'border-[#6366F1] bg-[#2F2F36] text-white'
-              : 'border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:border-[#6366F1]/70 hover:bg-[#323232] hover:text-white'
+              ? 'border-[var(--ts-accent)] bg-[var(--ts-bg-surface-hover)] text-[var(--ts-text-heading)]'
+              : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]'
           }`}
         >
-          <Globe className="h-3 w-3 shrink-0 text-[#A5B4FC]" aria-hidden="true" />
-          <span className="max-w-[110px] truncate text-white">
+          <Globe className="h-3 w-3 shrink-0 text-[var(--ts-accent-soft)]" aria-hidden="true" />
+          <span className="max-w-[110px] truncate text-[var(--ts-text-heading)]">
             {language.nativeName}
           </span>
-          <span className="font-mono text-[10px] uppercase text-[#888888]">
+          <span className="font-mono text-[10px] uppercase text-[var(--ts-text-faint)]">
             ({language.code})
           </span>
           <ChevronDown
-            className={`h-3 w-3 text-[#888888] transition-transform duration-150 ${
-              open ? 'rotate-180 text-white' : ''
+            className={`h-3 w-3 text-[var(--ts-text-faint)] transition-transform duration-150 ${
+              open ? 'rotate-180 text-[var(--ts-text-heading)]' : ''
             }`}
             aria-hidden="true"
           />
@@ -115,17 +115,17 @@ export function LanguageSelector({
           aria-label={`${t.selectLanguage}: ${language.nativeName}`}
           className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
             open
-              ? 'border-[#6366F1] bg-[#2F2F36] text-white'
-              : 'border-[#3D3D3D] bg-[#2A2A2A] text-[#E5E5E5] hover:border-[#6366F1]/70 hover:bg-[#323232]'
+              ? 'border-[var(--ts-accent)] bg-[var(--ts-bg-surface-hover)] text-[var(--ts-text-heading)]'
+              : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)]'
           }`}
         >
-          <Globe className="h-3.5 w-3.5 shrink-0 text-[#A5B4FC]" aria-hidden="true" />
-          <span className="font-mono text-[11px] font-semibold uppercase text-white">
+          <Globe className="h-3.5 w-3.5 shrink-0 text-[var(--ts-accent-soft)]" aria-hidden="true" />
+          <span className="font-mono text-[11px] font-semibold uppercase text-[var(--ts-text-heading)]">
             {language.code}
           </span>
           <ChevronDown
-            className={`h-3 w-3 text-[#A3A3A3] transition-transform duration-150 ${
-              open ? 'rotate-180 text-white' : ''
+            className={`h-3 w-3 text-[var(--ts-text-muted)] transition-transform duration-150 ${
+              open ? 'rotate-180 text-[var(--ts-text-heading)]' : ''
             }`}
             aria-hidden="true"
           />
@@ -141,22 +141,22 @@ export function LanguageSelector({
           aria-label={`${t.selectLanguage}: ${language.nativeName}`}
           className={`inline-flex min-w-[230px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium transition-colors ${
             open
-              ? 'border-[#6366F1] bg-[#2F2F36] text-white'
-              : 'border-[#3D3D3D] bg-[#2A2A2A] text-[#D4D4D4] hover:border-[#6366F1]/70 hover:bg-[#323232] hover:text-white'
+              ? 'border-[var(--ts-accent)] bg-[var(--ts-bg-surface-hover)] text-[var(--ts-text-heading)]'
+              : 'border-[var(--ts-border)] bg-[var(--ts-bg-surface)] text-[var(--ts-text-primary)] hover:border-[var(--ts-accent)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]'
           }`}
         >
           <span className="inline-flex items-center gap-2 truncate">
-            <Globe className="h-4 w-4 shrink-0 text-[#A5B4FC]" aria-hidden="true" />
-            <span className="truncate font-semibold text-white">
+            <Globe className="h-4 w-4 shrink-0 text-[var(--ts-accent-soft)]" aria-hidden="true" />
+            <span className="truncate font-semibold text-[var(--ts-text-heading)]">
               {language.nativeName}
             </span>
-            <span className="font-mono text-[11px] uppercase text-[#888888]">
+            <span className="font-mono text-[11px] uppercase text-[var(--ts-text-faint)]">
               ({language.code})
             </span>
           </span>
           <ChevronDown
-            className={`h-4 w-4 shrink-0 text-[#A3A3A3] transition-transform duration-150 ${
-              open ? 'rotate-180 text-white' : ''
+            className={`h-4 w-4 shrink-0 text-[var(--ts-text-muted)] transition-transform duration-150 ${
+              open ? 'rotate-180 text-[var(--ts-text-heading)]' : ''
             }`}
             aria-hidden="true"
           />
@@ -168,12 +168,12 @@ export function LanguageSelector({
         <div
           role="listbox"
           aria-label={t.selectLanguage}
-          className={`absolute z-50 w-[300px] sm:w-[360px] rounded-xl border border-[#3D3D3D] bg-[#262626] p-2.5 shadow-2xl ${panelPositionClass} ${panelAlignClass}`}
+          className={`absolute z-50 w-[300px] sm:w-[360px] rounded-xl border border-[var(--ts-border)] bg-[var(--ts-bg-surface)] p-2.5 shadow-2xl ${panelPositionClass} ${panelAlignClass}`}
         >
           {/* Search Input */}
           <div className="relative mb-2">
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#888888]"
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ts-text-faint)]"
               aria-hidden="true"
             />
             <input
@@ -181,7 +181,7 @@ export function LanguageSelector({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.searchLanguage}
-              className="h-8 w-full rounded-lg border border-[#3D3D3D] bg-[#222222] pl-8 pr-2.5 text-xs text-white placeholder-[#888888] focus:border-[#6366F1] focus:outline-none"
+              className="h-8 w-full rounded-lg border border-[var(--ts-border)] bg-[var(--ts-bg-input)] pl-8 pr-2.5 text-xs text-[var(--ts-text-heading)] placeholder-[var(--ts-text-faint)] focus:border-[var(--ts-accent)] focus:outline-none"
             />
           </div>
 
@@ -198,8 +198,8 @@ export function LanguageSelector({
                   onClick={() => handleSelect(item.code)}
                   className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
                     isSelected
-                      ? 'bg-[#6366F1] text-white'
-                      : 'text-[#D4D4D4] hover:bg-[#323232] hover:text-white'
+                      ? 'bg-[var(--ts-accent)] text-white'
+                      : 'text-[var(--ts-text-primary)] hover:bg-[var(--ts-bg-surface-hover)] hover:text-[var(--ts-text-heading)]'
                   }`}
                 >
                   <span className="min-w-0 truncate">
@@ -208,7 +208,7 @@ export function LanguageSelector({
                     </span>
                     <span
                       className={`block truncate text-[10px] ${
-                        isSelected ? 'text-white/80' : 'text-[#888888]'
+                        isSelected ? 'text-white/80' : 'text-[var(--ts-text-faint)]'
                       }`}
                     >
                       {item.name} ({item.code})
@@ -221,7 +221,7 @@ export function LanguageSelector({
               );
             })}
             {filtered.length === 0 && (
-              <p className="col-span-full py-4 text-center text-xs text-[#888888]">
+              <p className="col-span-full py-4 text-center text-xs text-[var(--ts-text-faint)]">
                 No language found
               </p>
             )}

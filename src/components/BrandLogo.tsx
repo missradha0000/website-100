@@ -33,7 +33,7 @@ export function BrandLogo({ size = 'md', showText = true }: BrandLogoProps) {
       </span>
       {showText && (
         <span
-          className={`font-display font-bold tracking-tight text-white ${textSize}`}
+          className={`font-display font-bold tracking-tight text-[var(--ts-text-heading)] ${textSize}`}
         >
           Tveezal Sutra
         </span>
