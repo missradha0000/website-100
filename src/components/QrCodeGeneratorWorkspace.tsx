@@ -19,6 +19,7 @@ import type {
 } from 'qr-code-styling';
 import {
   QR_CARD_THEMES,
+  clearQrImageCache,
   copyQrCardToClipboard,
   evaluateQrContrast,
   exportQrJpg,
@@ -31,6 +32,7 @@ import {
   type QrOuterBgMode,
   type QrOverlayTint,
 } from '../lib/qrEngine';
+import { releaseCanvas } from '../lib/perfUtils';
 
 type ControlTab = 'style' | 'colors' | 'background' | 'logo';
 
@@ -155,12 +157,25 @@ export function QrCodeGeneratorWorkspace() {
   const bgFileInputRef = useRef<HTMLInputElement>(null);
   const logoFileInputRef = useRef<HTMLInputElement>(null);
   const renderCounterRef = useRef(0);
+  const copyTimerRef = useRef<number | null>(null);
 
   const contrast = useMemo(() => evaluateQrContrast(config), [config]);
   const exportDims = useMemo(
     () => getCardDimensions(config, exportSize),
     [config, exportSize]
   );
+
+  // Release canvas bitmap memory, cached image elements, and timers on unmount
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      releaseCanvas(canvas);
+      clearQrImageCache();
+    };
+  }, []);
 
   const updateConfig = <K extends keyof QrGeneratorConfig>(
     key: K,
@@ -281,7 +296,10 @@ export function QrCodeGeneratorWorkspace() {
         if (ok) {
           setCopied(true);
           setFeedback('QR card copied to clipboard.');
-          window.setTimeout(() => setCopied(false), 2400);
+          if (copyTimerRef.current !== null) {
+            window.clearTimeout(copyTimerRef.current);
+          }
+          copyTimerRef.current = window.setTimeout(() => setCopied(false), 2400);
         } else {
           setFeedback('Clipboard copy is unsupported here—use Download PNG.');
         }
@@ -1061,6 +1079,7 @@ export function QrCodeGeneratorWorkspace() {
             <button
               type="button"
               onClick={() => {
+                clearQrImageCache();
                 setConfig(DEFAULT_CONFIG);
                 setFeedback(null);
               }}

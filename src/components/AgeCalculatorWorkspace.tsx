@@ -510,6 +510,7 @@ export function AgeCalculatorWorkspace() {
   const [submittedIncomplete, setSubmittedIncomplete] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [liveNow, setLiveNow] = useState<Date>(() => new Date());
+  const copyTimerRef = useRef<number | null>(null);
 
   const isTargetToday = useMemo(() => {
     const parsedTarget = partsToDate(targetParts);
@@ -519,15 +520,53 @@ export function AgeCalculatorWorkspace() {
 
   const hasCompleteDob = Boolean(dobParts.day && dobParts.month && dobParts.year);
 
-  // Tick every 1 second only when a birth date is selected and target date is Today
+  // Tick every 1 second only when visible, a birth date is selected, and target date is Today
   useEffect(() => {
     if (!hasCompleteDob || !isTargetToday) return;
-    setLiveNow(new Date());
-    const id = window.setInterval(() => {
+
+    let intervalId: number | null = null;
+
+    const startTicker = () => {
+      if (intervalId !== null) return;
       setLiveNow(new Date());
-    }, 1000);
-    return () => window.clearInterval(id);
+      intervalId = window.setInterval(() => {
+        setLiveNow(new Date());
+      }, 1000);
+    };
+
+    const stopTicker = () => {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stopTicker();
+      } else {
+        startTicker();
+      }
+    };
+
+    if (!document.hidden) {
+      startTicker();
+    }
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      stopTicker();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [hasCompleteDob, isTargetToday]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const dobDayOptions = useMemo(
     () => buildDayOptions(dobParts.year, dobParts.month),
@@ -703,7 +742,10 @@ export function AgeCalculatorWorkspace() {
     try {
       await navigator.clipboard.writeText(calculation.result.copyText);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
     } catch {
       // ignore clipboard restrictions
     }

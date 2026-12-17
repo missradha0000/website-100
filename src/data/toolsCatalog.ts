@@ -360,6 +360,90 @@ export function getToolPageContent(tool: CatalogTool): GeneratedToolContent {
     };
   }
 
+  if (tool.slug === 'split-pdf') {
+    const splitAboutParagraphs = [
+      'Split PDF on Tveezal Sutra lets you extract specific pages or divide a large PDF into multiple smaller PDF files directly inside your browser with zero file uploads, no account signups, and no watermarks. Drop any PDF into the upload box to view its total page count immediately, then choose Page Ranges to pull exact pages like 1-3, 5, 7-9—either combined into one clean PDF or saved as separate PDF files for each range—or switch to Split Every N Pages to break long documents into equal chunks such as single pages or 5-page sections.',
+      'Whenever you want to double-check which pages belong in your split, toggle the optional visual page picker to preview pages locally and click to include or exclude them without slowing down everyday text-range splits. Built-in range validation catches out-of-bounds page numbers and syntax typos immediately, while encrypted or damaged PDFs are detected cleanly with clear guidance.',
+      'This fast client-side workflow is ideal for pulling individual invoices or receipts from monthly accounting bundles, extracting signature pages from multi-page legal contracts, separating study chapters or exam papers from long textbooks, and breaking oversized scanned packets into smaller files for email or portal upload limits. Single extracted PDFs download in one click, and multi-file splits bundle automatically into a clean ZIP archive alongside individual file download buttons.',
+      'Because splitting runs 100% locally in your browser using pdf-lib, private bank statements, tax documents, IDs, and internal business reports never leave your device—preserving sharp vector text and original layout across desktop, tablet, and mobile.',
+    ];
+
+    return {
+      steps: [
+        {
+          title: 'Select Your PDF',
+          description: 'Click or drag and drop a PDF file into the full-width upload box to read its page count locally.',
+        },
+        {
+          title: 'Choose Split Mode',
+          description: 'Enter custom Page Ranges (e.g., 1-3, 5, 7-9) or choose Split Every N Pages.',
+        },
+        {
+          title: 'Pick Output Format',
+          description: 'Extract ranges into 1 combined PDF or split each range/chunk into separate PDF files.',
+        },
+        {
+          title: 'Download Instantly',
+          description: 'Save a single PDF immediately or download multiple split PDFs bundled in one ZIP.',
+        },
+      ],
+      plainDescription: splitAboutParagraphs.join(' '),
+      aboutParagraphs: splitAboutParagraphs,
+      faqs: [
+        {
+          question: 'Are my PDF files uploaded to a server when splitting?',
+          answer:
+            'No. All PDF parsing, page splitting, optional previews, and ZIP bundling execute 100% locally inside your browser so your documents never leave your device.',
+        },
+        {
+          question: 'How do I extract specific pages like 1-3, 5, and 7-9 into one PDF?',
+          answer:
+            'In Page Ranges mode, enter "1-3, 5, 7-9", keep "Extract into 1 PDF" selected, and click Extract PDF to download one clean document containing only those pages.',
+        },
+        {
+          question: 'Can I split each entered page range into its own separate PDF file?',
+          answer:
+            'Yes. Select "Split each range into its own PDF" in Page Ranges mode and each comma-separated range will be saved as an individual PDF inside a clean ZIP bundle.',
+        },
+        {
+          question: 'How do I split every single page of a PDF into separate files?',
+          answer:
+            'Switch to "Split Every N Pages", leave the chunk size set to 1 (or click "Every 1 page"), and click Split PDF to generate one PDF per page and download them together as a ZIP.',
+        },
+        {
+          question: 'Can I visually see pages before choosing which ones to extract?',
+          answer:
+            'Yes. In Page Ranges mode, click "Pick Pages Visually" to load page thumbnails locally and click pages to add or remove them from your range automatically.',
+        },
+        {
+          question: 'What happens if I enter a page number higher than the PDF page count?',
+          answer:
+            'The range validator immediately flags out-of-range page numbers or syntax mistakes and shows the valid page range for your uploaded PDF before splitting.',
+        },
+        {
+          question: 'Can Split PDF handle password-protected or corrupted PDF files?',
+          answer:
+            'The tool checks each PDF on upload and shows a clear message if the file is password-encrypted or corrupted so you know right away.',
+        },
+        {
+          question: 'Does splitting reduce text sharpness or image quality?',
+          answer:
+            'No. Pages are copied directly at the PDF object level using pdf-lib without re-rendering them to images, preserving crisp vector text and original quality.',
+        },
+        {
+          question: 'Can I download individual files from a multi-file split without opening the ZIP?',
+          answer:
+            'Yes. When multiple PDFs are created, you get both a one-click Download All (.zip) button and individual Download buttons for every generated PDF file.',
+        },
+        {
+          question: 'Is there any watermark, signup, or page count limit?',
+          answer:
+            'Never. Tveezal Sutra Split PDF is completely free, requires no account, adds zero watermarks, and runs as fast as your local browser memory allows.',
+        },
+      ],
+    };
+  }
+
   const isFileTool = !tool.isTextInputTool;
   const catSeo = CATEGORY_SEO_DETAILS[tool.mainCategory];
   const inputPhrase = isFileTool

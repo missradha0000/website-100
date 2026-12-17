@@ -236,6 +236,7 @@ export const TOOLS_REGISTRY: RegistryTool[] = defineTools([
     name: 'Split PDF',
     category: 'PDF Organize & Page Tools',
     subCategory: 'Merge & Split',
+    status: 'live',
     description: 'Extract custom page ranges or split every page of a PDF into individual files locally.',
     icon: 'scissors',
     accept: '.pdf,application/pdf',

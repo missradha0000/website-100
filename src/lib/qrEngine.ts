@@ -5,6 +5,11 @@ import QRCodeStyling, {
   type ErrorCorrectionLevel,
   type Options,
 } from 'qr-code-styling';
+import {
+  downloadBlobAndCleanup,
+  releaseCanvas,
+  revokeObjectUrlSafe,
+} from './perfUtils';
 
 export type QrOuterBgMode = 'theme' | 'solid' | 'gradient' | 'image';
 export type QrLogoBadgeShape = 'circle' | 'rounded' | 'none';
@@ -294,6 +299,14 @@ function computeCardMetrics(
 
 const loadedImageCache = new Map<string, HTMLImageElement>();
 
+/**
+ * Releases cached uploaded background/logo HTMLImageElement references
+ * when the QR Code Generator workspace resets or unmounts.
+ */
+export function clearQrImageCache(): void {
+  loadedImageCache.clear();
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   const existing = loadedImageCache.get(src);
   if (existing && existing.complete && existing.naturalWidth > 0) {
@@ -303,7 +316,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      if (loadedImageCache.size > 12) {
+      if (loadedImageCache.size > 6) {
         const firstKey = loadedImageCache.keys().next().value;
         if (firstKey) loadedImageCache.delete(firstKey);
       }
@@ -564,7 +577,7 @@ export async function renderQrCardToCanvas(
       const qrImg = await loadImage(qrUrl);
       ctx.drawImage(qrImg, m.qrX, m.qrY, m.qrSize, m.qrSize);
     } finally {
-      URL.revokeObjectURL(qrUrl);
+      revokeObjectUrlSafe(qrUrl);
       loadedImageCache.delete(qrUrl);
     }
   }
@@ -665,14 +678,7 @@ export async function renderQrCardToCanvas(
 // ============================================================================
 
 function triggerBlobDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlobAndCleanup(blob, filename);
 }
 
 export async function exportQrPng(
@@ -681,11 +687,15 @@ export async function exportQrPng(
   filename = 'tveezal-qr-card.png'
 ): Promise<void> {
   const canvas = document.createElement('canvas');
-  await renderQrCardToCanvas(canvas, config, size);
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/png')
-  );
-  if (blob) triggerBlobDownload(blob, filename);
+  try {
+    await renderQrCardToCanvas(canvas, config, size);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/png')
+    );
+    if (blob) triggerBlobDownload(blob, filename);
+  } finally {
+    releaseCanvas(canvas);
+  }
 }
 
 export async function exportQrJpg(
@@ -694,11 +704,15 @@ export async function exportQrJpg(
   filename = 'tveezal-qr-card.jpg'
 ): Promise<void> {
   const canvas = document.createElement('canvas');
-  await renderQrCardToCanvas(canvas, config, size);
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', 0.95)
-  );
-  if (blob) triggerBlobDownload(blob, filename);
+  try {
+    await renderQrCardToCanvas(canvas, config, size);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.95)
+    );
+    if (blob) triggerBlobDownload(blob, filename);
+  } finally {
+    releaseCanvas(canvas);
+  }
 }
 
 export async function copyQrCardToClipboard(
@@ -713,13 +727,17 @@ export async function copyQrCardToClipboard(
     return false;
   }
   const canvas = document.createElement('canvas');
-  await renderQrCardToCanvas(canvas, config, size);
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/png')
-  );
-  if (!blob) return false;
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-  return true;
+  try {
+    await renderQrCardToCanvas(canvas, config, size);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/png')
+    );
+    if (!blob) return false;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    return true;
+  } finally {
+    releaseCanvas(canvas);
+  }
 }
 
 function escapeXml(text: string): string {

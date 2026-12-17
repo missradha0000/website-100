@@ -1,6 +1,14 @@
 import { PDFDocument, PDFName, PDFNumber, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { zip as fflateZip } from 'fflate';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import {
+  canvasToBlobUrl,
+  downloadBytesAndCleanup,
+  releaseCanvas,
+  yieldToMainFrame,
+} from './perfUtils';
+import { dispatchPdfWorkerTask } from './pdfWorkerClient';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -48,17 +56,7 @@ export function downloadBytes(
   filename: string,
   mimeType = 'application/pdf'
 ): void {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  const blob = new Blob([copy], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  downloadBytesAndCleanup(bytes, filename, mimeType);
 }
 
 export function downloadDataUrl(dataUrl: string, filename: string): void {
@@ -81,17 +79,39 @@ export interface InspectedPdfInfo {
 }
 
 /**
- * Strictly validates a PDF file before adding it to the Merge PDF workspace.
+ * Strictly validates a PDF file off the main thread via Web Worker (with graceful main-thread fallback).
  * Surfaces clear, actionable messages for password-encrypted or corrupted PDFs.
  */
 export async function inspectPdfFile(file: File): Promise<InspectedPdfInfo> {
   if (file.size === 0) {
-    throw new Error(`"${file.name}" is empty (0 bytes) and cannot be merged.`);
+    throw new Error(`"${file.name}" is empty (0 bytes) and cannot be processed.`);
   }
 
   const buf = await file.arrayBuffer();
-  const headerBytes = new Uint8Array(buf.slice(0, 1024));
-  const headerAscii = String.fromCharCode(...headerBytes);
+
+  // Attempt background Web Worker inspection first (transfers ArrayBuffer with zero copy)
+  const workerCopy = buf.slice(0);
+  const workerRes = await dispatchPdfWorkerTask((id) => ({
+    message: {
+      id,
+      type: 'inspectPdf',
+      fileName: file.name,
+      fileSize: file.size,
+      buffer: workerCopy,
+    },
+    transfer: [workerCopy],
+  }));
+
+  if (workerRes && workerRes.type === 'inspectPdf') {
+    return { pageCount: workerRes.pageCount };
+  }
+
+  // Graceful main-thread fallback if Web Workers are unavailable
+  const headerBytes = new Uint8Array(buf, 0, Math.min(1024, buf.byteLength));
+  let headerAscii = '';
+  for (let i = 0; i < headerBytes.length; i++) {
+    headerAscii += String.fromCharCode(headerBytes[i]);
+  }
   if (!headerAscii.includes('%PDF-')) {
     throw new Error(`"${file.name}" is not a valid PDF document.`);
   }
@@ -107,7 +127,7 @@ export async function inspectPdfFile(file: File): Promise<InspectedPdfInfo> {
     const msg = err instanceof Error ? err.message : '';
     if (/encrypt/i.test(msg) || /password/i.test(msg)) {
       throw new Error(
-        `"${file.name}" is password-protected or encrypted. Unlock it first before merging.`
+        `"${file.name}" is password-protected or encrypted. Unlock it first before processing.`
       );
     }
     if (msg.startsWith(`"${file.name}"`)) {
@@ -126,6 +146,8 @@ export async function renderPdfThumbnails(
     batchSize?: number;
     targetWidthPx?: number;
     pageIndices?: number[];
+    /** When true (default), emits compact blob: Object URLs instead of large base64 strings. */
+    useBlobUrl?: boolean;
     onBatchRendered?: (
       batch: { pageIndex: number; dataUrl: string; width: number; height: number }[]
     ) => void;
@@ -135,17 +157,9 @@ export async function renderPdfThumbnails(
   const data = new Uint8Array(await file.arrayBuffer());
   const loadingTask = pdfjsLib.getDocument({ data });
   const results: { pageIndex: number; dataUrl: string; width: number; height: number }[] = [];
-  const batchSize = options?.batchSize ?? 3;
+  const batchSize = options?.batchSize ?? 6;
+  const useBlobUrl = options?.useBlobUrl ?? true;
   let pendingBatch: { pageIndex: number; dataUrl: string; width: number; height: number }[] = [];
-
-  const yieldFrame = () =>
-    new Promise<void>((resolve) => {
-      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-        window.requestAnimationFrame(() => resolve());
-      } else {
-        setTimeout(resolve, 0);
-      }
-    });
 
   try {
     const pdf = await loadingTask.promise;
@@ -157,41 +171,54 @@ export async function renderPdfThumbnails(
     for (const pageIdx of indicesToRender) {
       if (options?.shouldCancel?.()) break;
       const page = await pdf.getPage(pageIdx + 1);
-      const baseViewport = page.getViewport({ scale: 1 });
-      const effectiveScale = options?.targetWidthPx
-        ? Math.min(1.25, Math.max(0.55, options.targetWidthPx / Math.max(baseViewport.width, 1)))
-        : scale;
-      const viewport = page.getViewport({ scale: effectiveScale });
       const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.floor(viewport.width));
-      canvas.height = Math.max(1, Math.floor(viewport.height));
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+      try {
+        const baseViewport = page.getViewport({ scale: 1 });
+        const effectiveScale = options?.targetWidthPx
+          ? Math.min(1.25, Math.max(0.55, options.targetWidthPx / Math.max(baseViewport.width, 1)))
+          : scale;
+        const viewport = page.getViewport({ scale: effectiveScale });
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+        }
+        const renderedUrl = useBlobUrl
+          ? await canvasToBlobUrl(canvas, 'image/jpeg', 0.88)
+          : canvas.toDataURL('image/png');
+        const entry = {
+          pageIndex: pageIdx,
+          dataUrl: renderedUrl,
+          width: viewport.width,
+          height: viewport.height,
+        };
+        results.push(entry);
+        pendingBatch.push(entry);
+      } finally {
+        // Release GPU/RAM canvas backing buffer and pdf.js page resources immediately
+        releaseCanvas(canvas);
+        try {
+          page.cleanup();
+        } catch {
+          // ignore
+        }
       }
-      const entry = {
-        pageIndex: pageIdx,
-        dataUrl: canvas.toDataURL('image/png'),
-        width: viewport.width,
-        height: viewport.height,
-      };
-      results.push(entry);
-      pendingBatch.push(entry);
 
       if (pendingBatch.length >= batchSize && options?.onBatchRendered) {
         options.onBatchRendered(pendingBatch);
         pendingBatch = [];
-        await yieldFrame();
+        await yieldToMainFrame();
       }
     }
 
     if (pendingBatch.length > 0 && options?.onBatchRendered && !options?.shouldCancel?.()) {
       options.onBatchRendered(pendingBatch);
-      await yieldFrame();
+      await yieldToMainFrame();
     }
   } finally {
     await loadingTask.destroy();
@@ -204,33 +231,45 @@ export async function renderSinglePdfPage(
   file: File,
   pageIndex: number,
   scale = 1.85,
-  targetWidthPx = 1550
+  targetWidthPx = 1550,
+  useBlobUrl = true
 ): Promise<string> {
   const data = new Uint8Array(await file.arrayBuffer());
   const loadingTask = pdfjsLib.getDocument({ data });
+  const canvas = document.createElement('canvas');
   try {
     const pdf = await loadingTask.promise;
     const clampedPageNum = Math.min(Math.max(1, pageIndex + 1), pdf.numPages);
     const page = await pdf.getPage(clampedPageNum);
-    const baseViewport = page.getViewport({ scale: 1 });
-    const adaptiveScale = Math.min(
-      2.5,
-      Math.max(scale, targetWidthPx / Math.max(baseViewport.width, 1))
-    );
-    const viewport = page.getViewport({ scale: adaptiveScale });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.floor(viewport.width));
-    canvas.height = Math.max(1, Math.floor(viewport.height));
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+    try {
+      const baseViewport = page.getViewport({ scale: 1 });
+      const adaptiveScale = Math.min(
+        2.5,
+        Math.max(scale, targetWidthPx / Math.max(baseViewport.width, 1))
+      );
+      const viewport = page.getViewport({ scale: adaptiveScale });
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+      }
+      return useBlobUrl
+        ? await canvasToBlobUrl(canvas, 'image/jpeg', 0.92)
+        : canvas.toDataURL('image/png');
+    } finally {
+      try {
+        page.cleanup();
+      } catch {
+        // ignore
+      }
     }
-    return canvas.toDataURL('image/png');
   } finally {
+    releaseCanvas(canvas);
     await loadingTask.destroy();
   }
 }
@@ -705,8 +744,8 @@ export interface AdvancedMergeResult {
 }
 
 /**
- * Merges ordered page steps from one or more PDF files cleanly in the browser.
- * Loads each unique source file once so shared font/resource streams are reused efficiently.
+ * Merges ordered page steps from one or more PDF files cleanly off the main thread in a Web Worker
+ * (with automatic main-thread fallback). Loads each unique source file once and releases buffers promptly.
  */
 export async function mergePdfDocumentsAdvanced(
   steps: MergePageStep[],
@@ -716,6 +755,48 @@ export async function mergePdfDocumentsAdvanced(
     throw new Error('Select at least one PDF page to merge.');
   }
 
+  // Deduplicate source files so each PDF is read once into memory
+  const uniqueFiles = new Map<string, File>();
+  for (const step of steps) {
+    if (!uniqueFiles.has(step.fileId)) {
+      uniqueFiles.set(step.fileId, step.file);
+    }
+  }
+
+  const sources: { fileId: string; fileName: string; buffer: ArrayBuffer }[] = [];
+  const transferables: Transferable[] = [];
+  for (const [fileId, file] of uniqueFiles.entries()) {
+    const buffer = await file.arrayBuffer();
+    sources.push({ fileId, fileName: file.name, buffer });
+    transferables.push(buffer);
+  }
+
+  const workerSteps = steps.map((s) => ({
+    fileId: s.fileId,
+    pageIndex: s.pageIndex,
+    rotationDelta: s.rotationDelta,
+  }));
+
+  const workerRes = await dispatchPdfWorkerTask((id) => ({
+    message: {
+      id,
+      type: 'mergePdf',
+      sources,
+      steps: workerSteps,
+      options,
+    },
+    transfer: transferables,
+  }));
+
+  if (workerRes && workerRes.type === 'mergePdf') {
+    return {
+      bytes: new Uint8Array(workerRes.buffer),
+      totalPages: workerRes.totalPages,
+      byteLength: workerRes.byteLength,
+    };
+  }
+
+  // Graceful main-thread fallback if Web Workers are unavailable
   const merged = await PDFDocument.create();
   const loadedDocs = new Map<string, PDFDocument>();
 
@@ -740,14 +821,13 @@ export async function mergePdfDocumentsAdvanced(
     }
   };
 
-  // Group contiguous steps from the same source file so pdf-lib copies them in a single
-  // copyPages call — automatically sharing font and image resources across those pages.
   let i = 0;
+  let batchCounter = 0;
   while (i < steps.length) {
     const startStep = steps[i];
     const batch: MergePageStep[] = [startStep];
     let j = i + 1;
-    while (j < steps.length && steps[j].fileId === startStep.fileId) {
+    while (j < steps.length && steps[j].fileId === startStep.fileId && batch.length < 16) {
       batch.push(steps[j]);
       j++;
     }
@@ -773,8 +853,14 @@ export async function mergePdfDocumentsAdvanced(
       merged.addPage(copiedPage);
     });
 
+    batchCounter++;
+    if (batchCounter % 2 === 0) {
+      await yieldToMainFrame();
+    }
     i = j;
   }
+
+  loadedDocs.clear();
 
   if (options.sequentialPageLabels) {
     try {
@@ -812,6 +898,302 @@ export async function mergePdfDocumentsAdvanced(
     totalPages: merged.getPageCount(),
     byteLength: bytes.byteLength,
   };
+}
+
+export interface SplitRangeGroup {
+  label: string;
+  indices: number[];
+}
+
+export interface ParsedSplitRangesResult {
+  groups: SplitRangeGroup[];
+  flatIndices: number[];
+  error: string | null;
+}
+
+/**
+ * Parses comma-separated page ranges such as "1-3, 5, 7-9" into both grouped
+ * ranges (for splitting each range into its own PDF) and a flat ordered index
+ * list (for extracting into a single PDF), with clear validation errors.
+ */
+export function parseSplitRangeGroups(
+  input: string,
+  totalPages: number
+): ParsedSplitRangesResult {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return {
+      groups: [],
+      flatIndices: [],
+      error: 'Enter at least one page or page range (e.g., 1-3, 5, 7-9).',
+    };
+  }
+
+  const rawTokens = trimmed.split(',');
+  const groups: SplitRangeGroup[] = [];
+  const flatIndices: number[] = [];
+
+  for (const raw of rawTokens) {
+    const token = raw.trim();
+    if (!token) {
+      return {
+        groups: [],
+        flatIndices: [],
+        error: 'Remove extra or trailing commas in your page range.',
+      };
+    }
+
+    if (/^\d+$/.test(token)) {
+      const pageNum = parseInt(token, 10);
+      if (pageNum < 1 || pageNum > totalPages) {
+        return {
+          groups: [],
+          flatIndices: [],
+          error: `Page ${pageNum} is out of range (this PDF has ${totalPages} ${
+            totalPages === 1 ? 'page' : 'pages'
+          }).`,
+        };
+      }
+      groups.push({ label: `page-${pageNum}`, indices: [pageNum - 1] });
+      flatIndices.push(pageNum - 1);
+      continue;
+    }
+
+    const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(token);
+    if (rangeMatch) {
+      const startNum = parseInt(rangeMatch[1], 10);
+      const endNum = parseInt(rangeMatch[2], 10);
+      if (
+        startNum < 1 ||
+        startNum > totalPages ||
+        endNum < 1 ||
+        endNum > totalPages
+      ) {
+        return {
+          groups: [],
+          flatIndices: [],
+          error: `Range "${token}" is out of range (valid pages: 1–${totalPages}).`,
+        };
+      }
+
+      const indices: number[] = [];
+      if (startNum <= endNum) {
+        for (let p = startNum; p <= endNum; p++) {
+          indices.push(p - 1);
+        }
+      } else {
+        for (let p = startNum; p >= endNum; p--) {
+          indices.push(p - 1);
+        }
+      }
+
+      const label =
+        startNum === endNum
+          ? `page-${startNum}`
+          : `pages-${startNum}-${endNum}`;
+      groups.push({ label, indices });
+      flatIndices.push(...indices);
+      continue;
+    }
+
+    return {
+      groups: [],
+      flatIndices: [],
+      error: `Invalid syntax "${token}". Use page numbers and ranges like 1-3, 5, 7-9.`,
+    };
+  }
+
+  if (flatIndices.length === 0) {
+    return {
+      groups: [],
+      flatIndices: [],
+      error: 'Select at least one valid page to split.',
+    };
+  }
+
+  return { groups, flatIndices, error: null };
+}
+
+/**
+ * Formats a sorted set of 0-based page indices into a compact human-readable range string
+ * such as "1-3, 5, 7-9".
+ */
+export function formatPageIndicesToRange(indices: number[]): string {
+  const sorted = Array.from(new Set(indices)).sort((a, b) => a - b);
+  if (sorted.length === 0) return '';
+
+  const parts: string[] = [];
+  let runStart = sorted[0];
+  let runPrev = sorted[0];
+
+  for (let i = 1; i < sorted.length; i++) {
+    const curr = sorted[i];
+    if (curr === runPrev + 1) {
+      runPrev = curr;
+    } else {
+      parts.push(
+        runStart === runPrev ? `${runStart + 1}` : `${runStart + 1}-${runPrev + 1}`
+      );
+      runStart = curr;
+      runPrev = curr;
+    }
+  }
+  parts.push(
+    runStart === runPrev ? `${runStart + 1}` : `${runStart + 1}-${runPrev + 1}`
+  );
+  return parts.join(', ');
+}
+
+export interface SplitPdfOutputItem {
+  filename: string;
+  bytes: Uint8Array;
+  pageCount: number;
+  rangeLabel: string;
+}
+
+/**
+ * Splits a single PDF into one or more output PDFs off the main thread in a Web Worker
+ * (with automatic main-thread yielding fallback).
+ */
+export async function splitPdfByGroups(
+  file: File,
+  groups: { filename: string; rangeLabel: string; pageIndices: number[] }[]
+): Promise<SplitPdfOutputItem[]> {
+  if (groups.length === 0) {
+    throw new Error('No output page groups were specified.');
+  }
+
+  const buf = await file.arrayBuffer();
+  const workerCopy = buf.slice(0);
+  const workerRes = await dispatchPdfWorkerTask((id) => ({
+    message: {
+      id,
+      type: 'splitPdf',
+      fileName: file.name,
+      buffer: workerCopy,
+      groups,
+    },
+    transfer: [workerCopy],
+  }));
+
+  if (workerRes && workerRes.type === 'splitPdf') {
+    return workerRes.items.map((item) => ({
+      filename: item.filename,
+      rangeLabel: item.rangeLabel,
+      pageCount: item.pageCount,
+      bytes: new Uint8Array(item.buffer),
+    }));
+  }
+
+  // Graceful main-thread fallback if Web Workers are unavailable
+  let srcDoc: PDFDocument;
+  try {
+    srcDoc = await PDFDocument.load(buf, { ignoreEncryption: false });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (/encrypt/i.test(msg) || /password/i.test(msg)) {
+      throw new Error(
+        `"${file.name}" is password-protected or encrypted. Unlock it before splitting.`
+      );
+    }
+    throw new Error(
+      `"${file.name}" could not be read. It may be corrupted or unsupported.`
+    );
+  }
+
+  const maxPages = srcDoc.getPageCount();
+  const outputs: SplitPdfOutputItem[] = [];
+
+  for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+    const group = groups[gIdx];
+    for (const pIdx of group.pageIndices) {
+      if (pIdx < 0 || pIdx >= maxPages) {
+        throw new Error(
+          `Page ${pIdx + 1} is out of range for "${file.name}" (${maxPages} pages).`
+        );
+      }
+    }
+
+    const out = await PDFDocument.create();
+    const copied = await out.copyPages(srcDoc, group.pageIndices);
+    copied.forEach((p) => out.addPage(p));
+    out.setProducer('Tveezal Sutra');
+
+    const bytes = await out.save({
+      useObjectStreams: true,
+      addDefaultPage: false,
+      objectsPerTick: 100,
+    });
+
+    outputs.push({
+      filename: group.filename,
+      bytes,
+      pageCount: copied.length,
+      rangeLabel: group.rangeLabel,
+    });
+
+    if ((gIdx + 1) % 5 === 0) {
+      await yieldToMainFrame();
+    }
+  }
+
+  return outputs;
+}
+
+/**
+ * Bundles multiple split PDF files into a clean .zip archive off the main thread in a Web Worker
+ * using MIT-licensed fflate (level 0 STORE for instant packaging), with main-thread fallback.
+ */
+export async function createZipFromFiles(
+  files: { filename: string; bytes: Uint8Array }[]
+): Promise<Uint8Array> {
+  // Clone each buffer before transfer so callers retain their individual file downloads intact
+  const workerFiles = files.map((item) => ({
+    filename: item.filename,
+    buffer: item.bytes.slice().buffer as ArrayBuffer,
+  }));
+  const transferables = workerFiles.map((f) => f.buffer);
+
+  const workerRes = await dispatchPdfWorkerTask((id) => ({
+    message: {
+      id,
+      type: 'zipFiles',
+      files: workerFiles,
+    },
+    transfer: transferables,
+  }));
+
+  if (workerRes && workerRes.type === 'zipFiles') {
+    return new Uint8Array(workerRes.buffer);
+  }
+
+  // Graceful main-thread fallback
+  return new Promise((resolve, reject) => {
+    const archiveEntries: Record<string, Uint8Array> = {};
+    const usedNames = new Map<string, number>();
+
+    for (const item of files) {
+      let safeName = item.filename;
+      const count = usedNames.get(safeName) ?? 0;
+      if (count > 0) {
+        const dotIdx = safeName.lastIndexOf('.');
+        safeName =
+          dotIdx > 0
+            ? `${safeName.slice(0, dotIdx)}-${count + 1}${safeName.slice(dotIdx)}`
+            : `${safeName}-${count + 1}`;
+      }
+      usedNames.set(item.filename, count + 1);
+      archiveEntries[safeName] = item.bytes;
+    }
+
+    fflateZip(archiveEntries, { level: 0 }, (err, data) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve(data);
+    });
+  });
 }
 
 export function parsePageRange(input: string, totalPages: number): number[] {
@@ -941,38 +1323,58 @@ export async function compressPdfFile(
   const quality = preset === 'balanced' ? 0.68 : 0.45;
   const data = new Uint8Array(buf);
   const loadingTask = pdfjsLib.getDocument({ data });
-  const pdf = await loadingTask.promise;
-  const out = await PDFDocument.create();
+  try {
+    const pdf = await loadingTask.promise;
+    const out = await PDFDocument.create();
 
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const baseVp = page.getViewport({ scale: 1 });
-    const renderVp = page.getViewport({ scale });
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const canvas = document.createElement('canvas');
+      try {
+        const baseVp = page.getViewport({ scale: 1 });
+        const renderVp = page.getViewport({ scale });
 
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.floor(renderVp.width));
-    canvas.height = Math.max(1, Math.floor(renderVp.height));
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvas, canvasContext: ctx, viewport: renderVp }).promise;
+        canvas.width = Math.max(1, Math.floor(renderVp.width));
+        canvas.height = Math.max(1, Math.floor(renderVp.height));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvas, canvasContext: ctx, viewport: renderVp }).promise;
+        }
+
+        const jpegBlob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/jpeg', quality)
+        );
+        const jpegBytes = jpegBlob
+          ? await jpegBlob.arrayBuffer()
+          : await fetch(canvas.toDataURL('image/jpeg', quality)).then((r) => r.arrayBuffer());
+        const embeddedImg = await out.embedJpg(jpegBytes);
+        const newPage = out.addPage([baseVp.width, baseVp.height]);
+        newPage.drawImage(embeddedImg, {
+          x: 0,
+          y: 0,
+          width: baseVp.width,
+          height: baseVp.height,
+        });
+      } finally {
+        releaseCanvas(canvas);
+        try {
+          page.cleanup();
+        } catch {
+          // ignore
+        }
+      }
+
+      if (i % 4 === 0) {
+        await yieldToMainFrame();
+      }
     }
 
-    const jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
-    const jpegBytes = await fetch(jpegDataUrl).then((r) => r.arrayBuffer());
-    const embeddedImg = await out.embedJpg(jpegBytes);
-    const newPage = out.addPage([baseVp.width, baseVp.height]);
-    newPage.drawImage(embeddedImg, {
-      x: 0,
-      y: 0,
-      width: baseVp.width,
-      height: baseVp.height,
-    });
+    return out.save({ useObjectStreams: true });
+  } finally {
+    await loadingTask.destroy();
   }
-
-  await loadingTask.destroy();
-  return out.save({ useObjectStreams: true });
 }
 
 export type ImagePageSize = 'fit' | 'a4' | 'letter';
@@ -989,6 +1391,7 @@ async function imageFileToEmbeddable(file: File): Promise<{
   }
   // Convert WebP or other browser-supported formats to PNG via canvas
   const bitmapUrl = URL.createObjectURL(file);
+  const canvas = document.createElement('canvas');
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
@@ -996,15 +1399,19 @@ async function imageFileToEmbeddable(file: File): Promise<{
       el.onerror = reject;
       el.src = bitmapUrl;
     });
-    const canvas = document.createElement('canvas');
     canvas.width = img.naturalWidth;
     canvas.height = img.naturalHeight;
     const ctx = canvas.getContext('2d');
     ctx?.drawImage(img, 0, 0);
-    const dataUrl = canvas.toDataURL('image/png');
-    const bytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
+    const pngBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/png')
+    );
+    const bytes = pngBlob
+      ? await pngBlob.arrayBuffer()
+      : await fetch(canvas.toDataURL('image/png')).then((r) => r.arrayBuffer());
     return { bytes, type: 'png' };
   } finally {
+    releaseCanvas(canvas);
     URL.revokeObjectURL(bitmapUrl);
   }
 }
@@ -1229,35 +1636,51 @@ export async function renderPdfToImageList(
 ): Promise<{ pageNumber: number; dataUrl: string; filename: string }[]> {
   const data = new Uint8Array(await file.arrayBuffer());
   const loadingTask = pdfjsLib.getDocument({ data });
-  const pdf = await loadingTask.promise;
-  const baseName = file.name.replace(/\.pdf$/i, '');
-  const mime = format === 'png' ? 'image/png' : 'image/jpeg';
-  const ext = format === 'png' ? 'png' : 'jpg';
-  const list: { pageNumber: number; dataUrl: string; filename: string }[] = [];
+  try {
+    const pdf = await loadingTask.promise;
+    const baseName = file.name.replace(/\.pdf$/i, '');
+    const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+    const ext = format === 'png' ? 'png' : 'jpg';
+    const list: { pageNumber: number; dataUrl: string; filename: string }[] = [];
 
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.floor(viewport.width));
-    canvas.height = Math.max(1, Math.floor(viewport.height));
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      if (format === 'jpeg') {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const canvas = document.createElement('canvas');
+      try {
+        const viewport = page.getViewport({ scale });
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          if (format === 'jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+        }
+        list.push({
+          pageNumber: i,
+          dataUrl: await canvasToBlobUrl(canvas, mime, 0.92),
+          filename: `${baseName}-page-${i}.${ext}`,
+        });
+      } finally {
+        releaseCanvas(canvas);
+        try {
+          page.cleanup();
+        } catch {
+          // ignore
+        }
       }
-      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-    }
-    list.push({
-      pageNumber: i,
-      dataUrl: canvas.toDataURL(mime, 0.92),
-      filename: `${baseName}-page-${i}.${ext}`,
-    });
-  }
 
-  await loadingTask.destroy();
-  return list;
+      if (i % 5 === 0) {
+        await yieldToMainFrame();
+      }
+    }
+
+    return list;
+  } finally {
+    await loadingTask.destroy();
+  }
 }
 
 export async function createPdfFromTextOrMarkdown(

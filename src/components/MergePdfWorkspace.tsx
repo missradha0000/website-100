@@ -33,6 +33,11 @@ import {
   renderSinglePdfPage,
   type MergePageStep,
 } from '../lib/pdfEngine';
+import {
+  LruBlobUrlCache,
+  revokeAllObjectUrls,
+  revokeObjectUrlSafe,
+} from '../lib/perfUtils';
 
 interface QueuedMergeFile {
   id: string;
@@ -88,13 +93,17 @@ export function MergePdfWorkspace() {
   const [draggedFileId, setDraggedFileId] = useState<string | null>(null);
   const [dragOverFileId, setDragOverFileId] = useState<string | null>(null);
 
-  // Page Mode state & lazy thumbnail cache keyed by `${fileId}:${pageIndex}`
+  // Page Mode state & lazy Blob URL thumbnail cache keyed by `${fileId}:${pageIndex}`
   const [pageItems, setPageItems] = useState<PageModeItem[]>([]);
   const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
+  const thumbUrlsRef = useRef<Map<string, string>>(new Map());
   const [highResMap, setHighResMap] = useState<Record<string, string>>({});
+  const highResCacheRef = useRef<LruBlobUrlCache>(new LruBlobUrlCache(6));
   const highResRequestedRef = useRef<Set<string>>(new Set());
   const [loadingThumbs, setLoadingThumbs] = useState(false);
   const renderedThumbKeysRef = useRef<Set<string>>(new Set());
+  const pageGridRef = useRef<HTMLDivElement>(null);
+  const [visibleThumbKeys, setVisibleThumbKeys] = useState<Set<string>>(() => new Set());
   const [draggedPageUid, setDraggedPageUid] = useState<string | null>(null);
   const [dragOverPageUid, setDragOverPageUid] = useState<string | null>(null);
   const didJustDragPageRef = useRef(false);
@@ -155,7 +164,60 @@ export function MergePdfWorkspace() {
     setPageItems((prev) => [...prev, ...newPages]);
   };
 
-  // Stream crisp thumbnails continuously top-to-bottom in small batches without blocking UI
+  // Release every created Blob Object URL when leaving Merge PDF
+  useEffect(() => {
+    const thumbUrls = thumbUrlsRef.current;
+    const highResCache = highResCacheRef.current;
+    return () => {
+      revokeAllObjectUrls(thumbUrls.values());
+      thumbUrls.clear();
+      highResCache.clear();
+    };
+  }, []);
+
+  // For large PDFs (> 44 pages, e.g., 500–700+ pages), observe scrolled page cards lazily
+  // so only visible & near-visible rows render on demand while small docs stream completely.
+  useEffect(() => {
+    if (mode !== 'page' || pageItems.length <= 44) return;
+    const container = pageGridRef.current;
+    if (!container || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const newlyVisible: string[] = [];
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const key = (entry.target as HTMLElement).dataset.thumbKey;
+          if (key && !renderedThumbKeysRef.current.has(key)) {
+            newlyVisible.push(key);
+          }
+        }
+        if (newlyVisible.length > 0) {
+          setVisibleThumbKeys((prev) => {
+            let changed = false;
+            const next = new Set(prev);
+            for (const k of newlyVisible) {
+              if (!next.has(k)) {
+                next.add(k);
+                changed = true;
+              }
+            }
+            return changed ? next : prev;
+          });
+        }
+      },
+      { rootMargin: '700px 0px' }
+    );
+
+    const cards = container.querySelectorAll<HTMLElement>('[data-thumb-key]');
+    cards.forEach((card) => observer.observe(card));
+
+    return () => observer.disconnect();
+  }, [mode, pageItems]);
+
+  // Stream crisp thumbnails continuously top-to-bottom in small batches without blocking UI.
+  // For 500–700+ page documents, immediately renders top 44 pages (4 desktop rows) and lazily
+  // streams scrolled rows on demand as they enter the viewport window.
   useEffect(() => {
     if (mode !== 'page' || pageItems.length === 0 || pdfFiles.length === 0) {
       setLoadingThumbs(false);
@@ -163,14 +225,18 @@ export function MergePdfWorkspace() {
     }
 
     const fileLookup = new Map(pdfFiles.map((item) => [item.id, item.file]));
+    const isLargeDoc = pageItems.length > 44;
 
     // Build contiguous visual runs of unrendered pages in exact top-to-bottom grid order
     const runs: { fileId: string; file: File; pageIndices: number[] }[] = [];
     const queuedKeys = new Set<string>();
 
-    for (const pg of pageItems) {
+    for (let idx = 0; idx < pageItems.length; idx++) {
+      const pg = pageItems[idx];
       const key = `${pg.fileId}:${pg.pageIndex}`;
       if (renderedThumbKeysRef.current.has(key) || queuedKeys.has(key)) continue;
+      if (isLargeDoc && idx >= 44 && !visibleThumbKeys.has(key)) continue;
+
       const srcFile = fileLookup.get(pg.fileId);
       if (!srcFile) continue;
       queuedKeys.add(key);
@@ -197,14 +263,24 @@ export function MergePdfWorkspace() {
           if (cancelled) break;
           try {
             await renderPdfThumbnails(run.file, 0.72, {
-              batchSize: 3,
+              batchSize: 6,
               targetWidthPx: 420,
               pageIndices: run.pageIndices,
+              useBlobUrl: true,
               shouldCancel: () => cancelled,
               onBatchRendered: (batch) => {
-                if (cancelled) return;
+                if (cancelled) {
+                  for (const r of batch) revokeObjectUrlSafe(r.dataUrl);
+                  return;
+                }
                 for (const r of batch) {
-                  renderedThumbKeysRef.current.add(`${run.fileId}:${r.pageIndex}`);
+                  const key = `${run.fileId}:${r.pageIndex}`;
+                  const oldUrl = thumbUrlsRef.current.get(key);
+                  if (oldUrl && oldUrl !== r.dataUrl) {
+                    revokeObjectUrlSafe(oldUrl);
+                  }
+                  thumbUrlsRef.current.set(key, r.dataUrl);
+                  renderedThumbKeysRef.current.add(key);
                 }
                 setThumbMap((prev) => {
                   const next = { ...prev };
@@ -229,7 +305,7 @@ export function MergePdfWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, [mode, pageItems, pdfFiles]);
+  }, [mode, pageItems, pdfFiles, visibleThumbKeys]);
 
   // Active page displayed inside Large Page Viewer Modal
   const activeViewerPage =
@@ -237,7 +313,7 @@ export function MergePdfWorkspace() {
       ? pageItems[viewerIndex]
       : null;
 
-  // Render crisp high-res preview for the currently opened modal page
+  // Render crisp high-res preview for the currently opened modal page with bounded LRU memory cap
   useEffect(() => {
     if (!activeViewerPage) {
       setLoadingHighRes(false);
@@ -245,8 +321,12 @@ export function MergePdfWorkspace() {
     }
 
     const key = `${activeViewerPage.fileId}:${activeViewerPage.pageIndex}`;
-    if (highResMap[key] || highResRequestedRef.current.has(key)) {
+    const cachedUrl = highResCacheRef.current.get(key);
+    if (cachedUrl) {
       setLoadingHighRes(false);
+      return;
+    }
+    if (highResRequestedRef.current.has(key)) {
       return;
     }
 
@@ -257,11 +337,18 @@ export function MergePdfWorkspace() {
     highResRequestedRef.current.add(key);
     setLoadingHighRes(true);
 
-    renderSinglePdfPage(sourceEntry.file, activeViewerPage.pageIndex, 1.9, 1600)
-      .then((dataUrl) => {
-        if (!cancelled) {
-          setHighResMap((prev) => ({ ...prev, [key]: dataUrl }));
+    renderSinglePdfPage(sourceEntry.file, activeViewerPage.pageIndex, 1.9, 1600, true)
+      .then((blobUrl) => {
+        if (cancelled) {
+          revokeObjectUrlSafe(blobUrl);
+          highResRequestedRef.current.delete(key);
+          return;
         }
+        const evicted = highResCacheRef.current.set(key, blobUrl);
+        for (const evictedKey of evicted) {
+          highResRequestedRef.current.delete(evictedKey);
+        }
+        setHighResMap(highResCacheRef.current.toRecord());
       })
       .catch(() => {
         highResRequestedRef.current.delete(key);
@@ -275,7 +362,7 @@ export function MergePdfWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, [activeViewerPage, highResMap, pdfFiles]);
+  }, [activeViewerPage, pdfFiles]);
 
   // Keyboard navigation & body scroll lock when Large Page Viewer Modal is open
   useEffect(() => {
@@ -348,10 +435,14 @@ export function MergePdfWorkspace() {
   };
 
   const handleClearAll = () => {
+    revokeAllObjectUrls(thumbUrlsRef.current.values());
+    thumbUrlsRef.current.clear();
+    highResCacheRef.current.clear();
     setPdfFiles([]);
     setPageItems([]);
     setThumbMap({});
     setHighResMap({});
+    setVisibleThumbKeys(new Set());
     highResRequestedRef.current.clear();
     renderedThumbKeysRef.current.clear();
     setViewerIndex(null);
@@ -366,6 +457,21 @@ export function MergePdfWorkspace() {
     setPageItems((prev) => prev.filter((pg) => pg.fileId !== fileId));
     setViewerIndex(null);
     const prefix = `${fileId}:`;
+    for (const [key, url] of Array.from(thumbUrlsRef.current.entries())) {
+      if (key.startsWith(prefix)) {
+        revokeObjectUrlSafe(url);
+        thumbUrlsRef.current.delete(key);
+      }
+    }
+    setThumbMap((prev) => {
+      const next: Record<string, string> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (!k.startsWith(prefix)) next[k] = v;
+      }
+      return next;
+    });
+    highResCacheRef.current.deleteByPrefix(prefix);
+    setHighResMap(highResCacheRef.current.toRecord());
     for (const key of Array.from(renderedThumbKeysRef.current)) {
       if (key.startsWith(prefix)) {
         renderedThumbKeysRef.current.delete(key);
@@ -376,6 +482,13 @@ export function MergePdfWorkspace() {
         highResRequestedRef.current.delete(key);
       }
     }
+    setVisibleThumbKeys((prev) => {
+      const next = new Set<string>();
+      for (const k of prev) {
+        if (!k.startsWith(prefix)) next.add(k);
+      }
+      return next;
+    });
     clearMergedOutput();
   };
 
@@ -1088,9 +1201,13 @@ export function MergePdfWorkspace() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-[repeat(11,minmax(0,1fr))]">
+              <div
+                ref={pageGridRef}
+                className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-[repeat(11,minmax(0,1fr))]"
+              >
                 {pageItems.map((pg, idx) => {
-                  const thumbSrc = thumbMap[`${pg.fileId}:${pg.pageIndex}`];
+                  const thumbKey = `${pg.fileId}:${pg.pageIndex}`;
+                  const thumbSrc = thumbMap[thumbKey];
                   const isDragged = draggedPageUid === pg.uid;
                   const isDragTarget =
                     dragOverPageUid === pg.uid && draggedPageUid !== pg.uid;
@@ -1099,6 +1216,7 @@ export function MergePdfWorkspace() {
                   return (
                     <div
                       key={pg.uid}
+                      data-thumb-key={thumbKey}
                       role="button"
                       tabIndex={0}
                       aria-label={`Open large preview for ${pg.fileName}, Page ${pg.pageIndex + 1}`}
